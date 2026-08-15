@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ace Divino AOA - Financial Audit Dashboard FY 2025-26</title>
+    <meta name="description" content="Audited Financial Statements and Interactive Financial Dashboard for Ace Divino Apartment Owners Association (AOA) FY 2025-26.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Header -->
+        <header class="main-header">
+            <div class="logo-area">
+                <div class="logo-icon"><i class="fa-solid fa-building-columns"></i></div>
+                <div class="logo-text">
+                    <h1>Ace Divino AOA</h1>
+                    <p class="subtitle">Financial Audit Dashboard • FY 2025-26 (Audited by Ajay Sawhney & Co, CAs)</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span class="currency-badge"><i class="fa-solid fa-indian-rupee-sign"></i> All Amounts in INR</span>
+                <span class="audit-status-badge"><i class="fa-solid fa-circle-check"></i> Audit Verified</span>
+                <button id="printBtn" class="btn btn-secondary" onclick="window.print()">
+                    <i class="fa-solid fa-print"></i> Print Report
+                </button>
+            </div>
+        </header>
+
+        <!-- Executive Key Summary Cards (KPIs) -->
+        <section class="kpi-grid">
+            <div class="kpi-card glow-blue">
+                <div class="kpi-icon"><i class="fa-solid fa-wallet"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Total Realized Revenue</span>
+                    <h2 class="kpi-value" id="totalRevenue">₹ 3,11,91,639</h2>
+                    <span class="kpi-subtext"><i class="fa-solid fa-arrow-up-right"></i> ₹ 2.68 Cr from Maintenance</span>
+                </div>
+            </div>
+
+            <div class="kpi-card glow-rose">
+                <div class="kpi-icon"><i class="fa-solid fa-receipt"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Total Operating Expenses</span>
+                    <h2 class="kpi-value" id="totalExpenses">₹ 2,86,49,243</h2>
+                    <span class="kpi-subtext"><i class="fa-solid fa-pie-chart"></i> 71.5% Facility Management</span>
+                </div>
+            </div>
+
+            <div class="kpi-card glow-emerald">
+                <div class="kpi-icon"><i class="fa-solid fa-chart-line"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Net Surplus (After Tax)</span>
+                    <h2 class="kpi-value" id="netSurplus">₹ 23,11,643</h2>
+                    <span class="kpi-subtext"><i class="fa-solid fa-shield-halved"></i> Transferred to General Fund</span>
+                </div>
+            </div>
+
+            <div class="kpi-card glow-purple">
+                <div class="kpi-icon"><i class="fa-solid fa-vault"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Cash & Bank Liquidity</span>
+                    <h2 class="kpi-value" id="bankLiquidity">₹ 2,67,55,909</h2>
+                    <span class="kpi-subtext"><i class="fa-solid fa-building-columns"></i> ₹ 2.15Cr Bank + ₹ 52.1L FDs</span>
+                </div>
+            </div>
+
+            <div class="kpi-card glow-amber">
+                <div class="kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-label">Resident Dues Outstanding</span>
+                    <h2 class="kpi-value text-amber" id="residentDues">₹ 1,22,15,316</h2>
+                    <span class="kpi-subtext text-amber"><i class="fa-solid fa-user-clock"></i> Uncollected Maintenance</span>
+                </div>
+            </div>
+
+            <div class="kpi-card glow-red">
+                <div class="kpi-icon"><i class="fa-solid fa-building-flag"></i></div>
+                <div class="kpi-content">
+                    <span class="kpi-label">IFMS Pending from Builder</span>
+                    <h2 class="kpi-value text-red" id="ifmsBuilder">₹ 5,43,76,803</h2>
+                    <span class="kpi-subtext text-red"><i class="fa-solid fa-handshake-slash"></i> Receivable from Star City</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Analytics Section (Graphs & Charts) -->
+        <main class="dashboard-main">
+            <!-- Row 1: Donut & Bar Charts -->
+            <div class="charts-row">
+                <div class="chart-card glass-panel">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-chart-pie"></i> Operating Expenditure Breakdown</h3>
+                        <span class="card-badge">Total ₹ 2.86 Cr</span>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="expenseDonutChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card glass-panel">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-chart-column"></i> Revenue Streams & Sources</h3>
+                        <span class="card-badge">Total ₹ 3.12 Cr</span>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="incomeBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: FM Deep-Dive & Liquid Reserves Bar -->
+            <div class="charts-row">
+                <div class="chart-card glass-panel">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-shield-cat"></i> Facility Management Expenses Deep-Dive</h3>
+                        <span class="card-badge">Total ₹ 2.05 Cr</span>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="fmBreakdownChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card glass-panel">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-piggy-bank"></i> Asset & Funds Allocation Overview</h3>
+                        <span class="card-badge">Key Balances</span>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="assetFundChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Calculator & Dues Recovery Simulator -->
+            <section class="interactive-section glass-panel">
+                <div class="card-header">
+                    <h3><i class="fa-solid fa-sliders"></i> Interactive Resident Dues Recovery Simulator</h3>
+                    <p class="header-desc">Simulate how recovering unpaid maintenance dues impacts Society Bank Reserves</p>
+                </div>
+                <div class="calc-grid">
+                    <div class="calc-controls">
+                        <label for="recoveryRange" class="slider-label">
+                            Select Recovery Percentage: <span id="recoveryPercentText">50%</span>
+                        </label>
+                        <input type="range" id="recoveryRange" min="0" max="100" step="5" value="50" class="custom-slider">
+                        <div class="slider-ticks">
+                            <span>0%</span>
+                            <span>25%</span>
+                            <span>50%</span>
+                            <span>75%</span>
+                            <span>100%</span>
+                        </div>
+                    </div>
+                    <div class="calc-results">
+                        <div class="calc-metric">
+                            <span class="calc-label">Total Outstanding Dues</span>
+                            <span class="calc-value">₹ 1,22,15,316</span>
+                        </div>
+                        <div class="calc-metric highlight-green">
+                            <span class="calc-label">Projected Cash Addition</span>
+                            <span class="calc-value" id="projectedAddition">₹ 61,07,658</span>
+                        </div>
+                        <div class="calc-metric highlight-purple">
+                            <span class="calc-label">New Total Bank & FD Reserves</span>
+                            <span class="calc-value" id="newBankReserves">₹ 3,28,63,567</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Detailed Schedules & Table Section -->
+            <section class="tables-section glass-panel">
+                <div class="card-header nav-tabs-header">
+                    <div class="tab-titles">
+                        <button class="tab-btn active" onclick="switchTab('balanceSheetTab')"><i class="fa-solid fa-scale-balanced"></i> Balance Sheet Summary</button>
+                        <button class="tab-btn" onclick="switchTab('incomeExpTab')"><i class="fa-solid fa-list-check"></i> Income & Expenditure Statement</button>
+                        <button class="tab-btn" onclick="switchTab('schedulesTab')"><i class="fa-solid fa-table-cells"></i> Detailed Schedules 1-8</button>
+                        <button class="tab-btn" onclick="switchTab('auditorNotesTab')"><i class="fa-solid fa-file-contract"></i> Auditor Notes & Legal Disclosures</button>
+                    </div>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="tableSearch" placeholder="Search line items, accounts..." onkeyup="filterTables()">
+                    </div>
+                </div>
+
+                <!-- Tab 1: Balance Sheet -->
+                <div id="balanceSheetTab" class="tab-content active">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Particulars</th>
+                                    <th>Schedule</th>
+                                    <th class="text-right">Amount (₹)</th>
+                                    <th>Audit Remarks & Details</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="group-header"><td colspan="4"><i class="fa-solid fa-folder-open"></i> FUNDS AND LIABILITIES</td></tr>
+                                <tr>
+                                    <td><strong>1. General Fund</strong></td>
+                                    <td>Schedule 1</td>
+                                    <td class="text-right font-bold">₹ 25,92,642.79</td>
+                                    <td>Capital Fund (₹ 2.81L) + Net Surplus for year (₹ 23.12L)</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>2. Earmarked / Restricted Funds</strong></td>
+                                    <td>Schedule 2</td>
+                                    <td class="text-right font-bold">₹ 9,66,685.50</td>
+                                    <td>Sinking Fund reserved for major repairs / replacement of common assets</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>3. Funds Held on Behalf of Members & Others</strong></td>
+                                    <td>Schedule 3</td>
+                                    <td class="text-right font-bold text-amber">₹ 6,53,85,861.68</td>
+                                    <td>IFMS (₹ 5.44 Cr) + Vendor Deposits (₹ 13L) + Old Builder Dues (₹ 97.09L)</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>4. Current Liabilities & Provisions</strong></td>
+                                    <td>Schedule 4</td>
+                                    <td class="text-right font-bold">₹ 2,52,26,247.07</td>
+                                    <td>Creditors (₹ 1.20 Cr) + Provision for Expenses (₹ 1.07 Cr) + Tax & Statutory dues</td>
+                                </tr>
+                                <tr class="total-row">
+                                    <td>TOTAL FUNDS AND LIABILITIES</td>
+                                    <td>I + II + III + IV</td>
+                                    <td class="text-right font-bold text-blue">₹ 9,41,71,437.04</td>
+                                    <td>Mathematically Verified & Balanced</td>
+                                </tr>
+
+                                <tr class="group-header"><td colspan="4"><i class="fa-solid fa-folder-open"></i> PROPERTY AND ASSETS</td></tr>
+                                <tr>
+                                    <td><strong>5. Fixed Assets (Net WDV Block)</strong></td>
+                                    <td>Schedule 5</td>
+                                    <td class="text-right font-bold">₹ 7,22,105.06</td>
+                                    <td>Boom barrier, cameras, computers, walkie talkies, UPS, benches, etc.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>6. Current Assets, Loans & Advances</strong></td>
+                                    <td>Schedule 6</td>
+                                    <td class="text-right font-bold">₹ 9,34,49,331.98</td>
+                                    <td>Bank & FDs (₹ 2.68 Cr) + IFMS Receivable (₹ 5.44 Cr) + Dues (₹ 1.22 Cr)</td>
+                                </tr>
+                                <tr class="total-row">
+                                    <td>TOTAL PROPERTY AND ASSETS</td>
+                                    <td>V + VI</td>
+                                    <td class="text-right font-bold text-blue">₹ 9,41,71,437.04</td>
+                                    <td>Mathematically Verified & Balanced</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Income & Expenditure -->
+                <div id="incomeExpTab" class="tab-content">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Particulars</th>
+                                    <th>Schedule</th>
+                                    <th class="text-right">Year Ended 31-Mar-2026 (₹)</th>
+                                    <th>Category Share</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="group-header"><td colspan="4"><i class="fa-solid fa-arrow-down-left-and-arrow-up-right-to-center"></i> I. INCOME</td></tr>
+                                <tr>
+                                    <td>Maintenance Charges from Members (GST Exempt)</td>
+                                    <td>Schedule 7 (A)</td>
+                                    <td class="text-right font-bold">₹ 2,68,43,280.61</td>
+                                    <td>86.06%</td>
+                                </tr>
+                                <tr>
+                                    <td>GST Applicable Services (B2B + B2C)</td>
+                                    <td>Schedule 7 (B)</td>
+                                    <td class="text-right font-bold">₹ 22,18,447.43</td>
+                                    <td>7.11%</td>
+                                </tr>
+                                <tr>
+                                    <td>Direct Income from Non-Members (Dan Petti)</td>
+                                    <td>Schedule 7 (C)</td>
+                                    <td class="text-right font-bold">₹ 1,31,104.00</td>
+                                    <td>0.42%</td>
+                                </tr>
+                                <tr>
+                                    <td>Indirect Income from Members (DG Recharge, Donations, Late Fees)</td>
+                                    <td>Schedule 7 (D)</td>
+                                    <td class="text-right font-bold">₹ 18,63,315.63</td>
+                                    <td>5.97%</td>
+                                </tr>
+                                <tr>
+                                    <td>Indirect Income from Non-Members (Bank Interest & Ads)</td>
+                                    <td>Schedule 7 (E)</td>
+                                    <td class="text-right font-bold">₹ 1,35,490.86</td>
+                                    <td>0.43%</td>
+                                </tr>
+                                <tr class="total-row highlight-green-bg">
+                                    <td>TOTAL INCOME (I)</td>
+                                    <td>Schedule 7 Total</td>
+                                    <td class="text-right font-bold text-green">₹ 3,11,91,638.53</td>
+                                    <td>100.00%</td>
+                                </tr>
+
+                                <tr class="group-header"><td colspan="4"><i class="fa-solid fa-arrow-up-right-from-square"></i> II. EXPENDITURE</td></tr>
+                                <tr>
+                                    <td>Facility Management & Common Area Maintenance</td>
+                                    <td>Schedule 8 (A)</td>
+                                    <td class="text-right font-bold">₹ 2,04,98,393.91</td>
+                                    <td>71.55%</td>
+                                </tr>
+                                <tr>
+                                    <td>Electricity Charges (Common Area NPCL Bills & Consumables)</td>
+                                    <td>Schedule 8 (B)</td>
+                                    <td class="text-right font-bold">₹ 42,64,018.17</td>
+                                    <td>14.88%</td>
+                                </tr>
+                                <tr>
+                                    <td>Depreciation on Fixed Assets</td>
+                                    <td>Schedule 8 (C)</td>
+                                    <td class="text-right font-bold">₹ 93,425.00</td>
+                                    <td>0.33%</td>
+                                </tr>
+                                <tr>
+                                    <td>Legal & Professional Fees</td>
+                                    <td>Schedule 8 (D)</td>
+                                    <td class="text-right font-bold">₹ 45,000.00</td>
+                                    <td>0.16%</td>
+                                </tr>
+                                <tr>
+                                    <td>Salary Expenses</td>
+                                    <td>Schedule 8 (E)</td>
+                                    <td class="text-right font-bold">₹ 45,000.00</td>
+                                    <td>0.16%</td>
+                                </tr>
+                                <tr>
+                                    <td>Water Charges</td>
+                                    <td>Schedule 8 (F)</td>
+                                    <td class="text-right font-bold">₹ 5,93,169.00</td>
+                                    <td>2.07%</td>
+                                </tr>
+                                <tr>
+                                    <td>Mandir / Religious & Festival Expenses</td>
+                                    <td>Schedule 8 (G)</td>
+                                    <td class="text-right font-bold">₹ 6,00,485.11</td>
+                                    <td>2.10%</td>
+                                </tr>
+                                <tr>
+                                    <td>Repairs & Maintenance - Civil Works</td>
+                                    <td>Schedule 8 (H)</td>
+                                    <td class="text-right font-bold">₹ 3,90,422.44</td>
+                                    <td>1.36%</td>
+                                </tr>
+                                <tr>
+                                    <td>Diesel Generator (DG) Servicing Charges</td>
+                                    <td>Schedule 8 (I)</td>
+                                    <td class="text-right font-bold">₹ 8,33,947.32</td>
+                                    <td>2.91%</td>
+                                </tr>
+                                <tr>
+                                    <td>Interiors & Renovation Works</td>
+                                    <td>Schedule 8 (J)</td>
+                                    <td class="text-right font-bold">₹ 3,20,250.87</td>
+                                    <td>1.12%</td>
+                                </tr>
+                                <tr>
+                                    <td>Other Establishment Expenses (net)</td>
+                                    <td>Schedule 8 (K)</td>
+                                    <td class="text-right font-bold">₹ 9,63,785.42</td>
+                                    <td>3.36%</td>
+                                </tr>
+                                <tr>
+                                    <td>Expenses Relating to Non-Members (Bank Charges)</td>
+                                    <td>Schedule 8 (L)</td>
+                                    <td class="text-right font-bold">₹ 1,345.50</td>
+                                    <td>0.00%</td>
+                                </tr>
+                                <tr class="total-row highlight-rose-bg">
+                                    <td>TOTAL EXPENDITURE (II)</td>
+                                    <td>Schedule 8 Total</td>
+                                    <td class="text-right font-bold text-rose">₹ 2,86,49,242.74</td>
+                                    <td>100.00%</td>
+                                </tr>
+
+                                <tr class="summary-row">
+                                    <td>Gross Surplus before Tax (I - II)</td>
+                                    <td>Operating Surplus</td>
+                                    <td class="text-right font-bold">₹ 25,42,395.79</td>
+                                    <td>-</td>
+                                </tr>
+                                <tr class="summary-row">
+                                    <td>Less: Income Tax Provision (FY 2025-26)</td>
+                                    <td>Note 12 (Non-Mutual Income)</td>
+                                    <td class="text-right font-bold text-amber">₹ 2,30,753.00</td>
+                                    <td>-</td>
+                                </tr>
+                                <tr class="total-row highlight-blue-bg">
+                                    <td>NET SURPLUS FOR THE YEAR</td>
+                                    <td>Transferred to General Fund</td>
+                                    <td class="text-right font-bold text-blue">₹ 23,11,642.79</td>
+                                    <td>Verified Surplus</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Detailed Schedules -->
+                <div id="schedulesTab" class="tab-content">
+                    <div class="schedules-grid">
+                        <div class="schedule-box">
+                            <h4><i class="fa-solid fa-building"></i> Schedule 1: General Fund</h4>
+                            <ul>
+                                <li><span>AOA Membership / Capital Fees:</span> <strong>₹ 2,81,000.00</strong></li>
+                                <li><span>Net Surplus (After Tax):</span> <strong>₹ 23,11,642.79</strong></li>
+                                <li class="sub-total"><span>Total General Fund:</span> <strong>₹ 25,92,642.79</strong></li>
+                            </ul>
+                        </div>
+
+                        <div class="schedule-box">
+                            <h4><i class="fa-solid fa-piggy-bank"></i> Schedule 2: Earmarked Funds</h4>
+                            <ul>
+                                <li><span>Sinking Fund Balance:</span> <strong>₹ 9,66,685.50</strong></li>
+                                <li class="sub-total"><span>Total Earmarked Funds:</span> <strong>₹ 9,66,685.50</strong></li>
+                            </ul>
+                        </div>
+
+                        <div class="schedule-box">
+                            <h4><i class="fa-solid fa-hand-holding-dollar"></i> Schedule 3: Funds Held on Behalf of Members</h4>
+                            <ul>
+                                <li><span>IFMS Liability:</span> <strong>₹ 5,43,76,803.00</strong></li>
+                                <li><span>CBRE Security Deposit:</span> <strong>₹ 5,00,000.00</strong></li>
+                                <li><span>G4S Secure Deposit:</span> <strong>₹ 2,00,000.00</strong></li>
+                                <li><span>BCL Secure Deposit:</span> <strong>₹ 2,00,000.00</strong></li>
+                                <li><span>Rakshak Securitas Deposit:</span> <strong>₹ 2,00,000.00</strong></li>
+                                <li><span>Walsons Services Deposit:</span> <strong>₹ 2,00,000.00</strong></li>
+                                <li><span>Old Builder / Resident Dues Payable:</span> <strong>₹ 97,09,058.68</strong></li>
+                                <li class="sub-total"><span>Total Schedule 3:</span> <strong>₹ 6,53,85,861.68</strong></li>
+                            </ul>
+                        </div>
+
+                        <div class="schedule-box">
+                            <h4><i class="fa-solid fa-vault"></i> Schedule 6: Cash & Bank Accounts</h4>
+                            <ul>
+                                <li><span>Cash in Hand:</span> <strong>₹ 36,202.00</strong></li>
+                                <li><span>Bank of Maharashtra (A/c 0977):</span> <strong>₹ 2,03,42,949.94</strong></li>
+                                <li><span>ICICI Bank (Religious A/c 0007):</span> <strong>₹ 51,767.30</strong></li>
+                                <li><span>ICICI Bank (Club A/c 0009):</span> <strong>₹ 11,11,990.12</strong></li>
+                                <li><span>Fixed Deposit #1 (Row 749):</span> <strong>₹ 15,07,000.00</strong></li>
+                                <li><span>Fixed Deposit #2 (Row 750):</span> <strong>₹ 9,56,000.00</strong></li>
+                                <li><span>Fixed Deposit #3 (Row 751):</span> <strong>₹ 2,50,000.00</strong></li>
+                                <li><span>Fixed Deposit #4 (Row 752):</span> <strong>₹ 25,00,000.00</strong></li>
+                                <li class="sub-total"><span>Total Cash & Liquid Bank Reserves:</span> <strong>₹ 2,67,55,909.36</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Auditor Notes & Legal Disclosures -->
+                <div id="auditorNotesTab" class="tab-content">
+                    <div class="notes-container">
+                        <div class="note-card alert-warning">
+                            <h4><i class="fa-solid fa-triangle-exclamation"></i> 1. Status of IFMS Funds (Receivable from Developer)</h4>
+                            <p>As per <strong>Note 4(c)</strong>, the Interest Free Maintenance Security (IFMS) amounting to <strong>₹ 5,43,76,803.00 (₹ 5.44 Crore)</strong> is recognized as a fund held on behalf of members (Schedule 3) and correspondingly shown as <em>IFMS Receivable</em> from the developer, <strong>Star City Real Estate</strong> (Schedule 6). The AOA management is actively following up for full transfer of these funds.</p>
+                        </div>
+
+                        <div class="note-card alert-info">
+                            <h4><i class="fa-solid fa-circle-info"></i> 2. Principle of Mutuality & Income Tax Assessment</h4>
+                            <p>Under <strong>Note 4(a) & 4(f)</strong>, maintenance collections from society members are governed by the <em>Principle of Mutuality</em> and are exempt from Income Tax. Income earned from non-members (such as lift advertisement charges, canopy setup, and bank interest on FDs) is subject to Income Tax at the Maximum Marginal Rate (MMR). Provision for Income Tax for FY 2025-26 stands at <strong>₹ 2,30,753.00</strong>.</p>
+                        </div>
+
+                        <div class="note-card alert-primary">
+                            <h4><i class="fa-solid fa-coins"></i> 3. Outstanding Debtors & Vendor Payables</h4>
+                            <p>Per <strong>Note 5(a) & 5(c)</strong>, the society ledger groups contain over 700 individual flat maintenance accounts. Unpaid maintenance dues from members total <strong>₹ 1,22,15,315.62</strong>, while member advance collections total <strong>₹ 7,48,226.20</strong>. Sundry Creditors (vendor payables) stand at <strong>₹ 1,19,93,800.05</strong>.</p>
+                        </div>
+
+                        <div class="note-card alert-success">
+                            <h4><i class="fa-solid fa-certificate"></i> 4. Audit Certification & Auditor Details</h4>
+                            <p><strong>Auditor Name:</strong> Ajay Sawhney & Co., Chartered Accountants (FRN: 009833N)<br>
+                            <strong>Partner:</strong> CA Monika Mishra (MRN: 538658)<br>
+                            <strong>UDIN:</strong> <code>26538658GSXADT2414</code><br>
+                            <strong>AOA Key Executives:</strong> Goutam Prasad (President), Siddharth Shukla (Secretary), K. K. Acharya (Treasurer).</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Dashboard Footer -->
+        <footer class="main-footer">
+            <p>© 2026 Ace Divino Apartment Owners Association (AOA), Sector 1, Greater Noida West, U.P. | Financial Audit FY 2025-26</p>
+            <p class="footer-subtext">Data extracted and verified from signed Auditor's Report (UDIN: 26538658GSXADT2414, Dated 08-08-2026)</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
