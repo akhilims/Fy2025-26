@@ -19,7 +19,7 @@ python -m lessonvideo examples/loops_hi.txt -o loops_hi.mp4
 python -m lessonvideo examples/correlation_reel.txt -o correlation_reel.mp4   # portrait reel with captions
 ```
 
-Options: `--orientation landscape|portrait`, `--language en|hi|bn`, `--tts edge|gtts|espeak`, `--keep-audio FOLDER`.
+Options: `--check` (test the script: data files, code, length; makes nothing), `--hd` (1080x1920 export), several scripts at once with `-d folder`, `--orientation landscape|portrait`, `--language en|hi|bn`, `--tts edge|gtts|espeak`, `--keep-audio FOLDER`.
 
 ## Subtitles, scatter plots, hair
 
@@ -83,6 +83,11 @@ print(total)
 
 Moods: `neutral`, `happy`, `worried`, `surprised`. A board shows with the line right after it and stays until the next board or `@clear`, so put each `@` line just BEFORE the line that talks about it.
 Up to 6 characters. The same lesson can also be written as JSON (see `lessonvideo/schema.py`).
+
+## Tips
+
+- Keep code lines short (under about 35 characters). The blackboard shrinks long lines to fit and wraps them as a last resort, but short lines look bigger and clearer in a reel.
+- Run `python -m lessonvideo your_script.txt --check` first. It tests data files, columns and code in seconds, with no voices or video.
 
 ## Tests
 

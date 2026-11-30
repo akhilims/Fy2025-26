@@ -66,12 +66,59 @@ def font(size: int, mono: bool = False) -> ImageFont.ImageFont:
 Rect = Tuple[int, int, int, int]
 
 
+def fit_font(d: ImageDraw.ImageDraw, texts, max_w: float, size: int, minimum: int = 12, mono: bool = False):
+    """Largest font (not above `size`) at which every text fits in max_w."""
+    while size > minimum:
+        f = font(size, mono)
+        if max(d.textlength(t, font=f) for t in texts) <= max_w:
+            return f, size
+        size -= 1
+    return font(minimum, mono), minimum
+
+
+def wrap(d: ImageDraw.ImageDraw, text: str, f, max_w: float):
+    """Split text into lines no wider than max_w. A single word wider than max_w is broken by letters."""
+    lines, cur = [], ""
+    for word in text.split(" "):
+        trial = (cur + " " + word).strip() if cur else word
+        if d.textlength(trial, font=f) <= max_w:
+            cur = trial
+            continue
+        if cur:
+            lines.append(cur)
+        cur = ""
+        while d.textlength(word, font=f) > max_w and len(word) > 1:      # very long word: break it
+            k = len(word)
+            while k > 1 and d.textlength(word[:k], font=f) > max_w:
+                k -= 1
+            lines.append(word[:k])
+            word = word[k:]
+        cur = word
+    if cur or not lines:
+        lines.append(cur)
+    return lines
+
+
+def _ellipsize(d, text: str, f, max_w: float) -> str:
+    while len(text) > 1 and d.textlength(text + "…", font=f) > max_w:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
 def _title(d: ImageDraw.ImageDraw, rect: Rect, board: Dict[str, Any], default: str = "") -> int:
+    """Draw the board title (shrunk, then wrapped to two lines if needed). Returns the y where content starts."""
     text = board.get("title", default)
-    if text:
-        d.text((rect[0] + 20, rect[1] + 12), text, font=font(24), fill=GOLD)
-        return rect[1] + 54
-    return rect[1] + 20
+    if not text:
+        return rect[1] + 20
+    max_w = rect[2] - rect[0] - 40
+    f, size = fit_font(d, [text], max_w, 24, 14)
+    lines = wrap(d, text, f, max_w)
+    if len(lines) > 2:
+        lines = [lines[0], _ellipsize(d, " ".join(lines[1:]), f, max_w)]
+    step = int(size * 1.25)
+    for i, line in enumerate(lines):
+        d.text((rect[0] + 20, rect[1] + 12 + i * step), line, font=f, fill=GOLD)
+    return rect[1] + 30 + size + (len(lines) - 1) * step
 
 
 def draw_board(im: Image.Image, board: Dict[str, Any], progress: float, rect: Rect, base_dir: str) -> None:
@@ -85,11 +132,24 @@ def draw_board(im: Image.Image, board: Dict[str, Any], progress: float, rect: Re
 
 def _points(im, d, board, progress, rect, base_dir):
     y = _title(d, rect, board)
-    items = board["items"]
+    items = [str(i) for i in board["items"]]
+    max_w = rect[2] - rect[0] - 70
+    avail = rect[3] - y - 16
+    size = 24
+    while True:                                  # shrink until every wrapped item fits the board
+        f = font(size)
+        wrapped = [wrap(d, it, f, max_w) for it in items]
+        line_h = int(size * 1.25)
+        need = sum(len(w) * line_h + int(size * 0.5) for w in wrapped)
+        if need <= avail or size <= 14:
+            break
+        size -= 1
     shown = min(len(items), int(progress * len(items) * 1.25) + 1)
-    step = min(52, (rect[3] - y - 20) // max(1, len(items)))
     for i in range(shown):
-        d.text((rect[0] + 30, y + i * step), "• " + str(items[i]), font=font(24), fill=CHALK)
+        for j, line in enumerate(wrapped[i]):
+            d.text((rect[0] + 30 + (0 if j == 0 else 22), y), ("\u2022 " if j == 0 else "") + line, font=f, fill=CHALK)
+            y += line_h
+        y += int(size * 0.5)
 
 
 def run_code(code: str, timeout: float = 10.0) -> str:
@@ -107,15 +167,51 @@ def _cached_run(code: str) -> str:
     return run_code(code)
 
 
+def _chunk(d, lines, f, max_w: float):
+    """Break lines that are too wide into pieces; continuation pieces are indented by two spaces."""
+    out = []
+    for line in lines:
+        if d.textlength(line, font=f) <= max_w:
+            out.append(line)
+            continue
+        cur = ""
+        for ch in line:
+            if cur and d.textlength(cur + ch, font=f) > max_w:
+                out.append(cur)
+                cur = "  " + ch
+            else:
+                cur += ch
+        out.append(cur)
+    return out
+
+
 def _code(im, d, board, progress, rect, base_dir):
     y = _title(d, rect, board, "Python")
-    code = board["code"].rstrip("\n")
-    typed = int(len(code) * min(1.0, progress * 1.6))
-    d.multiline_text((rect[0] + 20, y), code[:typed], font=font(24, True), fill=CHALK, spacing=8)
-    if board.get("run") and progress > 0.75:
-        out = _cached_run(code)
-        d.text((rect[2] - 20, rect[3] - 18), "Output: " + out.replace("\n", " | ")[:60], font=font(22),
-               fill=GREEN, anchor="rd")
+    code = board["code"].rstrip("\n").expandtabs(4)
+    src_lines = code.split("\n")
+    out = _cached_run(board["code"].rstrip("\n")) if board.get("run") else ""
+    out_line = "Output: " + out.replace("\n", " | ") if out else ""
+    max_w = rect[2] - rect[0] - 40
+    room = rect[3] - y - (40 if out_line else 12)
+    f, line_h, lines = font(11, True), int(11 * 1.35), src_lines
+    for size in range(26, 10, -1):               # first shrink; only when that is not enough, wrap long lines
+        f, line_h = font(size, True), int(size * 1.35)
+        if size > 13:
+            if max(d.textlength(l, font=f) for l in src_lines) > max_w:
+                continue
+            lines = src_lines
+        else:
+            lines = _chunk(d, src_lines, f, max_w)
+        if len(lines) * line_h <= room:
+            break
+    text = "\n".join(lines)
+    typed = int(len(text) * min(1.0, progress * 1.6))
+    for i, line in enumerate(text[:typed].split("\n")):
+        d.text((rect[0] + 20, y + i * line_h), line, font=f, fill=CHALK)
+    if out_line and progress > 0.75:
+        of, _ = fit_font(d, [out_line], max_w, 22, 12)
+        shown_out = out_line if d.textlength(out_line, font=of) <= max_w else _ellipsize(d, out_line, of, max_w)
+        d.text((rect[0] + 20, rect[3] - 14), shown_out, font=of, fill=GREEN, anchor="ld")
 
 
 @lru_cache(maxsize=16)
@@ -132,18 +228,40 @@ def _table(im, d, board, progress, rect, base_dir):
     max_rows = int(board.get("max_rows", 8))
     y = _title(d, rect, board)
     col_w = (rect[2] - rect[0] - 40) // max(1, len(cols))
-    row_h = 30
     highlight = board.get("highlight")
-    shown = min(max_rows, len(df), int(math.ceil(progress * 1.3 * min(max_rows, len(df)))))
+    cells = [str(c) for c in cols] + [str(v) for c in cols for v in df[c].head(max_rows).tolist()]
+    f, size = fit_font(d, cells, col_w - 12, 20, 11)
+    lh = int(size * 1.2)
+
+    def cell_lines(text):                         # wrap a cell; more than 3 lines ends with an ellipsis
+        ls = wrap(d, text, f, col_w - 12)
+        return ls if len(ls) <= 3 else ls[:2] + [_ellipsize(d, " ".join(ls[2:]), f, col_w - 12)]
+
+    header = [cell_lines(str(c)) for c in cols]
+    head_h = max(len(h) for h in header) * lh + 8
+    want = min(max_rows, len(df), int(math.ceil(progress * 1.3 * min(max_rows, len(df)))))
+    rows, heights = [], []
+    for r in range(want):
+        row = [cell_lines(str(df.iloc[r][c])) for c in cols]
+        h = max(len(c) for c in row) * lh + 8
+        if y + head_h + sum(heights) + h > rect[3] - 10:         # no room left on the board
+            break
+        rows.append(row)
+        heights.append(h)
     x0 = rect[0] + 20
-    for ci, c in enumerate(cols):
-        if c == highlight:
-            d.rectangle([x0 + ci * col_w, y - 4, x0 + (ci + 1) * col_w - 4, y + row_h * (shown + 1)], fill=(70, 100, 40))
-        d.text((x0 + ci * col_w + 6, y), str(c)[:14], font=font(20), fill=GOLD)
-    d.line([x0, y + 26, rect[2] - 20, y + 26], fill=CHALK, width=1)
-    for ri in range(shown):
-        for ci, c in enumerate(cols):
-            d.text((x0 + ci * col_w + 6, y + row_h * (ri + 1)), str(df.iloc[ri][c])[:14], font=font(20), fill=CHALK)
+    if highlight in cols:
+        ci = cols.index(highlight)
+        d.rectangle([x0 + ci * col_w, y - 4, x0 + (ci + 1) * col_w - 4, y + head_h + sum(heights)], fill=(70, 100, 40))
+    for ci, lines in enumerate(header):
+        for k, line in enumerate(lines):
+            d.text((x0 + ci * col_w + 6, y + k * lh), line, font=f, fill=GOLD)
+    d.line([x0, y + head_h - 4, rect[2] - 20, y + head_h - 4], fill=CHALK, width=1)
+    ry = y + head_h
+    for row, h in zip(rows, heights):
+        for ci, lines in enumerate(row):
+            for k, line in enumerate(lines):
+                d.text((x0 + ci * col_w + 6, ry + k * lh), line, font=f, fill=CHALK)
+        ry += h
 
 
 def correlation(path: str, x: str, y: str) -> float:
@@ -224,10 +342,17 @@ def _flow(im, d, board, progress, rect, base_dir):
         centres.append((cx, cy))
     for i in range(shown):
         cx, cy = centres[i]
-        bw, bh = cell_w - 36, min(54, cell_h - 24)
+        bw, bh = cell_w - 36, min(70, cell_h - 24)
         d.rounded_rectangle([cx - bw // 2, cy - bh // 2, cx + bw // 2, cy + bh // 2], 10, outline=CHALK, width=2)
-        text = steps[i] if d.textlength(steps[i], font=font(18)) < bw - 10 else steps[i][: max(3, (bw - 10) // 11)] + ".."
-        d.text((cx, cy), text, font=font(18), fill=CHALK, anchor="mm")
+        size = 18
+        while True:
+            ff = font(size)
+            tl = wrap(d, steps[i], ff, bw - 14)
+            if len(tl) * int(size * 1.2) <= bh - 6 or size <= 11:
+                break
+            size -= 1
+        for k, tline in enumerate(tl):
+            d.text((cx, cy + (k - (len(tl) - 1) / 2) * int(size * 1.2)), tline, font=ff, fill=CHALK, anchor="mm")
         if i > 0:
             px, py = centres[i - 1]
             if py == cy:

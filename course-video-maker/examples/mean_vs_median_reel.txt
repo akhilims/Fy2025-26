@@ -20,7 +20,8 @@ Priya (happy, pause=0.3): The median is smarter. Line everyone up and pick the m
 @code run Python, in rupees thousand
 from statistics import mean, median
 income = [9, 10, 11, 12, 12, 13, 14, 4000]
-print(round(mean(income)), round(median(income)))
+print(round(mean(income)))
+print(round(median(income)))
 @end
 Aman (surprised, pause=0.3): So the mean says five lakh, but the median says twelve thousand?
 Priya (happy, pause=0.3): Remember, always ask who the billionaire is, before you trust an average!

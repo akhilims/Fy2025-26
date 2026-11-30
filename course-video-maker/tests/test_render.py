@@ -106,3 +106,28 @@ def test_hindi_example_parses_and_renders(tmp_path):
     finally:
         boards.set_language("en")
     assert duration(str(tmp_path / "hi.mp4")) > 10
+
+
+def video_size(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                          "-of", "csv=p=0", path], capture_output=True, text=True, check=True).stdout.strip()
+    return tuple(int(v) for v in out.split(","))
+
+
+def test_hd_size_is_1080_on_the_short_side():
+    from lessonvideo.render import hd_size
+    assert hd_size(540, 960) == (1080, 1920) and hd_size(960, 540) == (1920, 1080) and hd_size(270, 480) == (1080, 1920)
+
+
+@needs_ffmpeg
+def test_hd_export_makes_a_1080x1920_reel(tmp_path):
+    lesson = parse_lesson(dict(LESSON, orientation="portrait", size=[270, 480], fps=6))
+    out = str(tmp_path / "hd.mp4")
+    render_lesson(lesson, out, FakeTTS(), hd=True, log=lambda *_: None)
+    assert video_size(out) == (1080, 1920)
+
+
+@pytest.mark.parametrize("name", ["correlation_reel.txt", "mean_vs_median_reel.txt"])
+def test_reel_examples_are_exact_9_by_16_portrait(name):
+    lesson = load_script(os.path.join(EXAMPLES, name))
+    assert lesson.portrait and lesson.width * 16 == lesson.height * 9

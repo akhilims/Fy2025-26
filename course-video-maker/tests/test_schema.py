@@ -144,3 +144,8 @@ def test_subtitles_option():
     assert parse_lesson(make(subtitles="caption")).subtitles == "caption"
     with pytest.raises(LessonError, match="subtitles"):
         parse_lesson(make(subtitles="karaoke"))
+
+
+def test_odd_video_sizes_are_made_even():
+    lesson = parse_lesson(make(size=[401, 225]))
+    assert (lesson.width, lesson.height) == (400, 224)

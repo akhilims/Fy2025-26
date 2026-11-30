@@ -130,7 +130,7 @@ def test_mean_median_example_numbers_match_what_the_script_says():
     assert max(income) == 4000                                           # "forty lakh" billionaire
     code = [s.board for s in load_script(os.path.join(EXAMPLES, "mean_vs_median_reel.txt")).scenes
             if s.board and s.board["type"] == "code"][0]
-    assert boards.run_code(code["code"]) == "510 12"
+    assert boards.run_code(code["code"]).split() == ["510", "12"]
 
 
 def test_mean_median_reel_is_short_portrait_with_a_bar_chart():

@@ -95,8 +95,14 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
     return im
 
 
+def hd_size(width: int, height: int) -> tuple:
+    """Size with the short side at 1080 pixels (1080x1920 portrait, 1920x1080 landscape), both sides even."""
+    f = 1080 / min(width, height)
+    return int(width * f) // 2 * 2, int(height * f) // 2 * 2
+
+
 def render_lesson(lesson: Lesson, out_path: str, backend: Optional[TTSBackend] = None, work_dir: Optional[str] = None,
-                  log=print) -> str:
+                  log=print, hd: bool = False) -> str:
     ffmpeg = audio.require_ffmpeg()
     backend = backend or get_backend(lesson.tts, lesson.language)
     set_language(lesson.language)
@@ -114,6 +120,7 @@ def render_lesson(lesson: Lesson, out_path: str, backend: Optional[TTSBackend] =
         cmd = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{lesson.width}x{lesson.height}", "-r", str(lesson.fps), "-i", "-",
                "-i", os.path.join(work_dir, "narration.wav"),
+               *(["-vf", "scale=%d:%d:flags=lanczos" % hd_size(lesson.width, lesson.height)] if hd else []),
                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", out_path]
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         bg = _background(lesson)
@@ -121,8 +128,13 @@ def render_lesson(lesson: Lesson, out_path: str, backend: Optional[TTSBackend] =
             for i in range(len(lesson.scenes)):
                 for f in range(int(round(timeline.lengths[i] * lesson.fps))):
                     proc.stdin.write(frame_for(lesson, bg, i, f, timeline).tobytes())
+        except BrokenPipeError:
+            pass                                 # ffmpeg stopped early; its exit code is reported below
         finally:
-            proc.stdin.close()
+            try:
+                proc.stdin.close()
+            except BrokenPipeError:
+                pass
             code = proc.wait()
         if code != 0:
             raise RuntimeError(f"ffmpeg failed with exit code {code}")

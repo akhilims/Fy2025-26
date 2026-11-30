@@ -200,6 +200,7 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
         raise LessonError("fps must be a number and size must be [width, height]")
     if fps < 1 or fps > 60 or len(size) != 2 or min(size) < 200:
         raise LessonError("fps must be 1-60 and size must be [width, height], at least 200 each")
+    size = [v - v % 2 for v in size]            # video codecs need even pixel sizes
 
     return Lesson(
         title=str(data.get("title", "Lesson")), characters=characters, scenes=scenes,

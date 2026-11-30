@@ -84,3 +84,64 @@ def test_hindi_font_is_used_for_hindi_and_missing_font_is_reported(monkeypatch):
         assert im.getbbox() is not None and im.convert("L").getextrema()[0] < 100
     finally:
         boards.set_language("en")
+
+
+from PIL import ImageChops, ImageDraw  # noqa: E402
+
+NARROW = (300, 150, 540, 400)          # a small board, so long text has to shrink or wrap
+
+
+def spill(board, progress=1.0, base_dir="."):
+    """Draw on a white page and return the bounding box of anything drawn OUTSIDE the board (None = clean)."""
+    im = Image.new("RGB", (960, 540), "white")
+    boards.draw_board(im, board, progress, NARROW, base_dir)
+    ImageDraw.Draw(im).rectangle(NARROW, fill="white")
+    return ImageChops.invert(im.convert("L")).getbbox()
+
+
+def inside_has_text(board, base_dir="."):
+    im = Image.new("RGB", (960, 540), "white")
+    boards.draw_board(im, board, 1.0, NARROW, base_dir)
+    colours = {c for _, c in im.crop((310, 160, 530, 390)).getcolors(1 << 20)}
+    return bool(colours & {boards.CHALK, boards.GREEN, boards.GOLD})
+
+
+LONG_CODE = ("from statistics import mean, median\n"
+             "income = [9, 10, 11, 12, 12, 13, 14, 4000]\n"
+             "print(round(mean(income)), round(median(income)))")
+
+
+@pytest.mark.parametrize("progress", [0.3, 1.0])
+def test_long_code_lines_are_not_clipped(progress):
+    board = {"type": "code", "code": LONG_CODE, "run": True, "title": "Python, in rupees thousand and more"}
+    assert spill(board, progress) is None and inside_has_text(board)
+
+
+def test_code_with_tabs_and_blank_lines_fits():
+    board = {"type": "code", "code": "def f(x):\n\treturn x * 2\n\nprint(f(21))"}
+    assert spill(board) is None
+
+
+def test_long_points_wrap_instead_of_running_off_the_board():
+    items = ["Shop owner: does advertising raise the sales of the whole month?", "A" * 80, "short"]
+    board = {"type": "points", "title": "A very long title that does not fit the little board at all", "items": items}
+    assert spill(board) is None and inside_has_text(board)
+
+
+def test_long_flow_steps_wrap_inside_their_boxes():
+    board = {"type": "flow", "steps": ["Take the next bill from the big pile", "Add it to the running total", "Done"]}
+    assert spill(board) is None and inside_has_text(board)
+
+
+def test_long_table_values_shrink_instead_of_being_chopped(tmp_path):
+    (tmp_path / "t.csv").write_text("name,note\nRamu,a really quite long sentence in a cell\nSita,another long note here\n")
+    board = {"type": "table", "file": "t.csv"}
+    assert spill(board, base_dir=str(tmp_path)) is None and inside_has_text(board, str(tmp_path))
+
+
+def test_wrap_breaks_a_word_wider_than_the_board():
+    d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    f = boards.font(20)
+    lines = boards.wrap(d, "Z" * 60, f, 100)
+    assert len(lines) > 1 and all(d.textlength(l, font=f) <= 100 for l in lines)
+    assert "".join(lines) == "Z" * 60

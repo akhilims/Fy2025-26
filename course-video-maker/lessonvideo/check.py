@@ -1,0 +1,53 @@
+"""Check a lesson without making any audio or video: catches mistakes in seconds, with no Claude needed."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from typing import Dict, List, Tuple
+
+from .boards import load_table
+from .schema import Lesson
+
+WORDS_PER_SECOND = 2.6          # typical speaking speed of the voices
+
+
+def check_lesson(lesson: Lesson) -> Tuple[List[str], Dict[str, float]]:
+    """Return (problems, info). Problems are plain sentences; an empty list means the lesson is ready to render."""
+    problems: List[str] = []
+    seen = set()
+    for i, scene in enumerate(lesson.scenes, 1):
+        board = scene.board
+        if not board or repr(sorted(board.items())) in seen:
+            continue
+        seen.add(repr(sorted(board.items())))
+        kind = board["type"]
+        if kind in ("table", "chart"):
+            path = os.path.join(lesson.base_dir, board["file"])
+            try:
+                df = load_table(path)
+            except Exception as exc:
+                problems.append(f"scene {i}: cannot read {board['file']}: {exc}")
+                continue
+            wanted = [board[k] for k in ("x", "y", "highlight") if board.get(k)]
+            missing = [c for c in wanted if c not in df.columns]
+            if missing:
+                problems.append(f"scene {i}: {board['file']} has no column {missing} (columns: {list(df.columns)})")
+            elif kind == "chart" and board.get("kind") == "scatter":
+                for c in (board["x"], board["y"]):
+                    try:
+                        df[c].astype(float)
+                    except (TypeError, ValueError):
+                        problems.append(f"scene {i}: scatter column {c!r} must be numbers")
+        elif kind == "code" and board.get("run"):
+            try:
+                r = subprocess.run([sys.executable, "-I", "-c", board["code"]], capture_output=True, text=True, timeout=10)
+            except subprocess.TimeoutExpired:
+                problems.append(f"scene {i}: the code takes longer than 10 seconds to run")
+                continue
+            if r.returncode != 0:
+                last = (r.stderr.strip().splitlines() or ["unknown error"])[-1]
+                problems.append(f"scene {i}: the code fails when run: {last}")
+    words = sum(len(s.text.split()) for s in lesson.scenes)
+    seconds = words / WORDS_PER_SECOND + sum(s.pause for s in lesson.scenes)
+    return problems, {"scenes": len(lesson.scenes), "words": words, "seconds": round(seconds)}
