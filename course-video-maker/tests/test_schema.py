@@ -127,3 +127,20 @@ def test_bad_language_and_gender_rejected():
         parse_lesson(make(language="fr"))
     with pytest.raises(LessonError, match="gender"):
         parse_lesson(make(characters=[{"name": "A", "gender": "robot"}]))
+
+
+def test_hair_defaults_by_gender_and_validation():
+    lesson = parse_lesson(make(characters=[{"name": "A", "gender": "male"}, {"name": "B", "gender": "female"},
+                                           {"name": "C", "hair": "bun", "hair_color": "#aa5500"}],
+                                  scenes=[{"speaker": "A", "text": "hi"}]))
+    assert [lesson.hair_for(c) for c in lesson.characters] == ["short", "long", "bun"]
+    assert lesson.characters[2].hair_color == (170, 85, 0)
+    with pytest.raises(LessonError, match="hair"):
+        parse_lesson(make(characters=[{"name": "A", "hair": "mohawk"}], scenes=[{"speaker": "A", "text": "hi"}]))
+
+
+def test_subtitles_option():
+    assert parse_lesson(BASE).subtitles == "bubble"
+    assert parse_lesson(make(subtitles="caption")).subtitles == "caption"
+    with pytest.raises(LessonError, match="subtitles"):
+        parse_lesson(make(subtitles="karaoke"))

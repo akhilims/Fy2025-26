@@ -1,0 +1,98 @@
+import os
+
+import pytest
+from PIL import Image, ImageDraw
+
+from lessonvideo import boards
+from lessonvideo.characters import draw_caption, draw_character
+from lessonvideo.sprites import draw_sprite, sprite_for
+from lessonvideo.textscript import load_script, parse_script
+
+EXAMPLES = os.path.join(os.path.dirname(__file__), "..", "examples")
+CSV = os.path.join(EXAMPLES, "correlation.csv")
+
+
+def test_example_data_has_the_strengths_the_lesson_claims():
+    assert boards.correlation(CSV, "hours", "marks") > 0.9
+    assert boards.correlation(CSV, "phone_hours", "sleep") < -0.9
+    assert abs(boards.correlation(CSV, "shoe_size", "test_score")) < 0.2
+
+
+def test_scatter_shows_trend_and_r_only_when_all_dots_are_in():
+    board = {"type": "chart", "file": "correlation.csv", "x": "hours", "y": "marks", "kind": "scatter"}
+    early, late = Image.new("RGB", (540, 400)), Image.new("RGB", (540, 400))
+    boards.draw_board(early, board, 0.2, (10, 10, 530, 390), EXAMPLES)
+    boards.draw_board(late, board, 1.0, (10, 10, 530, 390), EXAMPLES)
+    assert early.tobytes() != late.tobytes()
+
+
+def test_caption_highlights_words_as_they_are_spoken():
+    def render(p):
+        im = Image.new("RGB", (540, 300), "white")
+        draw_caption(ImageDraw.Draw(im), "one two three four five six", p, 540, 20, 280)
+        return im
+
+    assert render(0.0).tobytes() != render(0.5).tobytes() != render(1.0).tobytes()
+    yellow = lambda im: {c: n for n, c in im.getcolors(1 << 20)}.get((255, 214, 0), 0)
+    assert yellow(render(0.0)) == 0 < yellow(render(0.5)) < yellow(render(1.0))
+
+
+def test_long_caption_shrinks_to_fit_band():
+    im = Image.new("RGB", (540, 300), "white")
+    draw_caption(ImageDraw.Draw(im), " ".join(["word"] * 25), 1.0, 540, 100, 200)
+    rows = [y for y in range(300) if any(im.getpixel((x, y)) != (255, 255, 255) for x in range(0, 540, 3))]
+    assert min(rows) >= 90 and max(rows) <= 215
+
+
+def head_pixels(hair):
+    im = Image.new("RGB", (300, 400), "white")
+    draw_character(ImageDraw.Draw(im), 150, 250, 1.0, "X", (10, 100, 200), "neutral", 0.0, hair)
+    return im.tobytes()
+
+
+def test_each_hair_style_looks_different():
+    looks = {h: head_pixels(h) for h in ("none", "short", "long", "bun", "ponytail")}
+    assert len(set(looks.values())) == 5
+
+
+def make_sprites(folder, moods=("neutral",)):
+    os.makedirs(folder, exist_ok=True)
+    for mood in moods:
+        for state, color in (("closed", (255, 0, 0, 255)), ("open", (0, 255, 0, 255))):
+            Image.new("RGBA", (100, 200), color).save(os.path.join(folder, f"{mood}_{state}.png"))
+
+
+def test_sprites_switch_with_mouth_and_fall_back_to_neutral(tmp_path):
+    make_sprites(str(tmp_path), ("neutral", "happy"))
+    assert sprite_for(str(tmp_path), "happy", False).getpixel((5, 5)) == (255, 0, 0, 255)
+    assert sprite_for(str(tmp_path), "happy", True).getpixel((5, 5)) == (0, 255, 0, 255)
+    assert sprite_for(str(tmp_path), "worried", True).getpixel((5, 5)) == (0, 255, 0, 255)
+
+
+def test_missing_sprite_is_a_clear_error(tmp_path):
+    with pytest.raises(FileNotFoundError, match="neutral_closed"):
+        sprite_for(str(tmp_path), "neutral", False)
+
+
+def test_draw_sprite_pastes_picture_at_character_position(tmp_path):
+    make_sprites(str(tmp_path))
+    im = Image.new("RGB", (400, 400), "white")
+    draw_sprite(im, ImageDraw.Draw(im), str(tmp_path), 200, 300, 1.0, "Z", "neutral", 0.0)
+    assert im.getpixel((200, 250)) == (255, 0, 0)
+    draw_sprite(im, ImageDraw.Draw(im), str(tmp_path), 200, 300, 1.0, "Z", "neutral", 1.0)
+    assert im.getpixel((200, 250)) == (0, 255, 0)
+
+
+def test_character_line_accepts_hair_and_sprite():
+    lesson = parse_script("character: A | #112233 | | | | female | bun | #aa5500 | art/a\nA: hi\n")
+    c = lesson.characters[0]
+    assert (c.hair, c.hair_color, c.sprite) == ("bun", (170, 85, 0), "art/a")
+
+
+def test_reel_example_is_portrait_with_captions_and_all_scatter_charts():
+    lesson = load_script(os.path.join(EXAMPLES, "correlation_reel.txt"))
+    assert lesson.portrait and lesson.subtitles == "caption"
+    charts = [s.board for s in lesson.scenes if s.board and s.board["type"] == "chart"]
+    assert {c["kind"] for c in charts} == {"scatter"}
+    assert {(c["x"], c["y"]) for c in charts} == {("hours", "marks"), ("phone_hours", "sleep"), ("shoe_size", "test_score")}
+    assert lesson.hair_for(lesson.characters[0]) == "short" and lesson.hair_for(lesson.characters[1]) == "long"

@@ -2,7 +2,7 @@
 
 Make narrated 2D lesson videos from a plain-text script. Characters talk (mouths move with the voice),
 a blackboard shows key points, flow diagrams, code (really run, with its real output), CSV/Excel tables and charts.
-Landscape (YouTube) or portrait (Shorts/Reels). English, Hindi (`hi`) and Bengali (`bn`).
+Landscape (YouTube) or portrait (Shorts/Reels), with reel-style subtitles. English, Hindi (`hi`) and Bengali (`bn`).
 
 ## Set up (once, on your own computer)
 
@@ -16,9 +16,24 @@ Landscape (YouTube) or portrait (Shorts/Reels). English, Hindi (`hi`) and Bengal
 python -m lessonvideo examples/loops.txt -o loops.mp4
 python -m lessonvideo examples/loops.txt -o loops_short.mp4 --orientation portrait
 python -m lessonvideo examples/loops_hi.txt -o loops_hi.mp4
+python -m lessonvideo examples/correlation_reel.txt -o correlation_reel.mp4   # portrait reel with captions
 ```
 
 Options: `--orientation landscape|portrait`, `--language en|hi|bn`, `--tts edge|gtts|espeak`, `--keep-audio FOLDER`.
+
+## Subtitles, scatter plots, hair
+
+- `subtitles: caption` in the script header gives big reel-style captions (the spoken word turns yellow). `bubble` (default) is a speech bubble, `both` shows both, `off` shows none.
+- `@chart file.csv xcolumn ycolumn scatter Title` draws a scatter plot. When all dots are in, it adds the trend line and the real `r` from the data.
+- Characters have `hair`: `none`, `short`, `long`, `bun`, `ponytail` (default: short for male, long for female) and `hair_color` such as `#aa5500`.
+  Character line: `name | color | voice | espeak voice | pitch | gender | hair | hair color | sprite folder`.
+
+### Your own, more realistic characters (sprites)
+
+Draw or generate PNG pictures with transparent backgrounds and put them in a folder, for example `art/priya/`:
+`neutral_closed.png`, `neutral_open.png` (required: mouth closed / open), plus optional `happy_*`, `worried_*`, `surprised_*`.
+Point the character at the folder in the last field: `Priya | #c04a8a | | | | female | | | art/priya`. The folder is relative to the script.
+The mouth picture switches while the character talks. The drawn characters are simple shapes; this is the way to a realistic woman with hair.
 
 ## Voices
 

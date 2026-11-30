@@ -8,6 +8,7 @@ from PIL import ImageDraw
 from .boards import font
 
 SKIN = (255, 220, 185)
+HAIR_DEFAULT = (45, 30, 25)
 
 
 def layout(n: int, area_width: int, max_scale: float = 1.0) -> Tuple[List[int], float]:
@@ -18,14 +19,28 @@ def layout(n: int, area_width: int, max_scale: float = 1.0) -> Tuple[List[int], 
 
 
 def draw_character(d: ImageDraw.ImageDraw, cx: int, base_y: int, scale: float, name: str,
-                   color: Tuple[int, int, int], mood: str, mouth: float) -> None:
+                   color: Tuple[int, int, int], mood: str, mouth: float, hair: str = "none",
+                   hair_color: Tuple[int, int, int] = HAIR_DEFAULT) -> None:
     """mouth is 0 (closed) .. 1 (wide open)."""
     def s(v: float) -> int:
         return int(v * scale)
 
     by = base_y
     d.rectangle([cx - s(45), by - s(20), cx + s(45), by + s(90)], fill=color)
+    if hair == "long":          # hair that falls behind the head and over the shoulders
+        d.ellipse([cx - s(63), by - s(134), cx + s(63), by + s(48)], fill=hair_color)
+    elif hair == "ponytail":
+        d.ellipse([cx + s(40), by - s(105), cx + s(88), by + s(5)], fill=hair_color)
+    elif hair == "bun":
+        d.ellipse([cx - s(24), by - s(165), cx + s(24), by - s(118)], fill=hair_color)
     d.ellipse([cx - s(55), by - s(125), cx + s(55), by - s(15)], fill=SKIN, outline=(60, 40, 30), width=3)
+    if hair != "none":          # fringe across the top of the forehead
+        d.chord([cx - s(57), by - s(128), cx + s(57), by - s(14)], 222, 318, fill=hair_color)
+        if hair == "long":      # side strands framing the face
+            d.polygon([(cx - s(56), by - s(75)), (cx - s(44), by - s(105)), (cx - s(40), by - s(40)), (cx - s(56), by - s(28))],
+                      fill=hair_color)
+            d.polygon([(cx + s(56), by - s(75)), (cx + s(44), by - s(105)), (cx + s(40), by - s(40)), (cx + s(56), by - s(28))],
+                      fill=hair_color)
     for dx in (-18, 18):
         d.ellipse([cx + s(dx) - s(7), by - s(90), cx + s(dx) + s(7), by - s(74)], fill="white")
         pupil = s(dx) + (s(1) if mood == "surprised" else 0)
@@ -78,3 +93,36 @@ def draw_bubble(d: ImageDraw.ImageDraw, cx: int, text: str, width_limit: int, y0
     d.line([tail_x - 10, y0 + h, tail_x + 10, y0 + h], fill="white", width=4)
     for i, line in enumerate(lines):
         d.text((x0 + 16, y0 + 16 + 28 * i), line, font=f, fill="black")
+
+
+def draw_caption(d: ImageDraw.ImageDraw, text: str, progress: float, width: int, y_top: int, y_bottom: int,
+                 max_size: int = 38) -> None:
+    """Reel-style subtitle: big outlined text centred in a band; words turn yellow as they are spoken."""
+    words = text.split()
+    avail_w = width - 2 * int(width * 0.06)
+    size = max_size
+    while True:
+        f = font(size)
+        lines, cur = [], []
+        for w in words:
+            if cur and d.textlength(" ".join(cur + [w]), font=f) > avail_w:
+                lines.append(cur)
+                cur = [w]
+            else:
+                cur.append(w)
+        lines.append(cur)
+        if len(lines) * int(size * 1.3) <= y_bottom - y_top or size <= 16:
+            break
+        size -= 2
+    line_h = int(size * 1.3)
+    y = y_top + max(0, (y_bottom - y_top - len(lines) * line_h) // 2)
+    spoken = int(round(max(0.0, min(1.0, progress)) * len(words)))
+    idx = 0
+    for line in lines:
+        x = (width - d.textlength(" ".join(line), font=f)) / 2
+        for w in line:
+            d.text((x, y), w, font=f, fill=(255, 214, 0) if idx < spoken else (255, 255, 255),
+                   stroke_width=max(2, size // 12), stroke_fill=(0, 0, 0))
+            x += d.textlength(w + " ", font=f)
+            idx += 1
+        y += line_h

@@ -146,29 +146,51 @@ def _table(im, d, board, progress, rect, base_dir):
             d.text((x0 + ci * col_w + 6, y + row_h * (ri + 1)), str(df.iloc[ri][c])[:14], font=font(20), fill=CHALK)
 
 
+def correlation(path: str, x: str, y: str) -> float:
+    """Pearson correlation r between two columns of a data file."""
+    df = load_table(path)
+    return float(df[x].astype(float).corr(df[y].astype(float)))
+
+
 @lru_cache(maxsize=256)
 def _chart_image(path: str, x: str, y: str, kind: str, points: int, size: Tuple[int, int]) -> Image.Image:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     df = load_table(path)
-    xs, ys = df[x].astype(str).tolist()[:points], df[y].tolist()[:points]
     fig = plt.figure(figsize=(size[0] / 100, size[1] / 100), dpi=100, facecolor="none")
     ax = fig.add_subplot(111)
     ax.set_facecolor("none")
-    full = df[y].tolist()
-    ax.set_ylim(0, max(full) * 1.15 if full else 1)
-    if kind == "line":
-        ax.plot(xs, ys, color="#ffdc78", marker="o", linewidth=3)
-        ax.set_xlim(-0.5, max(0, len(df) - 1) + 0.5)
+    if kind == "scatter":
+        fx, fy = df[x].astype(float).tolist(), df[y].astype(float).tolist()
+        ax.scatter(fx[:points], fy[:points], s=80, color="#ffdc78", edgecolors="#1c4634", zorder=3)
+        pad_x, pad_y = (max(fx) - min(fx)) * 0.08 or 1, (max(fy) - min(fy)) * 0.12 or 1
+        ax.set_xlim(min(fx) - pad_x, max(fx) + pad_x)
+        ax.set_ylim(min(fy) - pad_y, max(fy) + pad_y)
+        if points >= len(fx):          # all dots are in: show the trend line and r
+            import numpy as np
+            slope, intercept = np.polyfit(fx, fy, 1)
+            ends = [min(fx), max(fx)]
+            ax.plot(ends, [slope * v + intercept for v in ends], color="#78ffa0", linewidth=3, zorder=2)
+            ax.text(0.04, 0.95, f"r = {correlation(path, x, y):+.2f}", transform=ax.transAxes, color="#78ffa0",
+                    fontsize=22, fontweight="bold", va="top")
+        ax.set_xlabel(x.replace("_", " "), color="#ebebe1", fontsize=13)
+        ax.set_ylabel(y.replace("_", " "), color="#ebebe1", fontsize=13)
     else:
-        ax.bar(xs, ys, color="#ffdc78")
-        ax.set_xlim(-0.6, len(df) - 0.4)
+        xs, ys = df[x].astype(str).tolist()[:points], df[y].tolist()[:points]
+        full = df[y].tolist()
+        ax.set_ylim(0, max(full) * 1.15 if full else 1)
+        if kind == "line":
+            ax.plot(xs, ys, color="#ffdc78", marker="o", linewidth=3)
+            ax.set_xlim(-0.5, max(0, len(df) - 1) + 0.5)
+        else:
+            ax.bar(xs, ys, color="#ffdc78")
+            ax.set_xlim(-0.6, len(df) - 0.4)
+        ax.set_xticks(range(len(df)))
+        ax.set_xticklabels(df[x].astype(str).tolist(), rotation=0)
     for spine in ax.spines.values():
         spine.set_color("#ebebe1")
     ax.tick_params(colors="#ebebe1", labelsize=11)
-    ax.set_xticks(range(len(df)))
-    ax.set_xticklabels(df[x].astype(str).tolist(), rotation=0)
     fig.tight_layout()
     fig.canvas.draw()
     img = Image.frombuffer("RGBA", fig.canvas.get_width_height(), bytes(fig.canvas.buffer_rgba()), "raw", "RGBA", 0, 1)

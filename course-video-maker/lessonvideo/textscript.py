@@ -70,10 +70,10 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
             elif head == "chart":
                 words = rest.split()
                 if len(words) < 3:
-                    raise LessonError(f"{where}: @chart needs 'file xcolumn ycolumn [bar|line] [title]'")
+                    raise LessonError(f"{where}: @chart needs 'file xcolumn ycolumn [bar|line|scatter] [title]'")
                 board = {"type": "chart", "file": words[0], "x": words[1], "y": words[2]}
                 extra = words[3:]
-                if extra and extra[0] in ("bar", "line"):
+                if extra and extra[0] in ("bar", "line", "scatter"):
                     board["kind"] = extra.pop(0)
                 if extra:
                     board["title"] = " ".join(extra)
@@ -94,7 +94,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
             else:
                 raise LessonError(f"{where}: unknown directive @{head}")
             continue
-        m = re.match(r"^(title|tts|language|fps|size|orientation)\s*:\s*(.+)$", line)
+        m = re.match(r"^(title|tts|language|fps|size|orientation|subtitles)\s*:\s*(.+)$", line)
         if m:
             key, val = m.group(1), m.group(2).strip()
             if key == "size":
@@ -110,7 +110,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
         if line.startswith("character:"):
             parts = [p.strip() for p in line[len("character:"):].split("|")]
             c: Dict[str, Any] = {"name": parts[0]}
-            keys = ["color", "voice", "espeak_voice", "pitch", "gender"]
+            keys = ["color", "voice", "espeak_voice", "pitch", "gender", "hair", "hair_color", "sprite"]
             for key, val in zip(keys, parts[1:]):
                 if val:
                     c[key] = int(val) if key == "pitch" else val

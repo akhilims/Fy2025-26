@@ -9,6 +9,8 @@ from typing import Any, Dict, List, Optional, Tuple
 MOODS = {"neutral", "happy", "worried", "surprised"}
 BOARD_TYPES = {"points", "code", "table", "chart", "flow"}
 TTS_BACKENDS = {"edge", "gtts", "espeak"}
+HAIR_STYLES = {"none", "short", "long", "bun", "ponytail"}
+SUBTITLES = {"bubble", "caption", "both", "off"}
 ORIENTATIONS = {"landscape": (960, 540), "portrait": (540, 960)}
 
 # Default voices when a character does not name one: (edge-tts voice, espeak voice) per language and gender.
@@ -32,6 +34,9 @@ class Character:
     espeak_voice: Optional[str] = None    # espeak-ng voice; None = default for the language and gender
     pitch: Optional[int] = None           # espeak pitch, 0-99; None = by gender
     gender: str = "male"                  # "male" or "female", picks the default voice
+    hair: Optional[str] = None            # none/short/long/bun/ponytail; None = by gender
+    hair_color: Optional[Tuple[int, int, int]] = None
+    sprite: Optional[str] = None          # folder of your own artwork (see README); replaces the drawn character
 
 
 @dataclass
@@ -53,9 +58,13 @@ class Lesson:
     width: int = 960
     height: int = 540
     tts: str = "edge"
-    language: str = "en"                  # used by gTTS
+    language: str = "en"                  # en, hi or bn
+    subtitles: str = "bubble"             # bubble, caption (reel style), both or off
     base_dir: str = "."
     names: List[str] = field(default_factory=list)
+
+    def hair_for(self, character: Character) -> str:
+        return character.hair or ("long" if character.gender == "female" else "short")
 
     def resolved(self, character: Character) -> Character:
         """A copy of the character with every voice setting filled in for this lesson's language."""
@@ -127,6 +136,9 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
         gender = c.get("gender", "male" if i % 2 == 0 else "female")
         if gender not in ("male", "female"):
             raise LessonError(f"character {name}: gender must be 'male' or 'female', got {gender!r}")
+        hair = c.get("hair")
+        if hair is not None and hair not in HAIR_STYLES:
+            raise LessonError(f"character {name}: hair must be one of {sorted(HAIR_STYLES)}, got {hair!r}")
         characters.append(Character(
             name=name,
             color=_color(c.get("color", "#3c6ec8"), f"character {name}"),
@@ -134,6 +146,9 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
             espeak_voice=c.get("espeak_voice"),
             pitch=int(c["pitch"]) if c.get("pitch") is not None else None,
             gender=gender,
+            hair=hair,
+            hair_color=_color(c["hair_color"], f"character {name} hair_color") if c.get("hair_color") else None,
+            sprite=c.get("sprite"),
         ))
     names = [c.name for c in characters]
 
@@ -162,6 +177,9 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
     language = str(data.get("language", "en"))
     if language not in LANGUAGES:
         raise LessonError(f"language must be one of {sorted(LANGUAGES)}, got {language!r}")
+    subtitles = data.get("subtitles", "bubble")
+    if subtitles not in SUBTITLES:
+        raise LessonError(f"subtitles must be one of {sorted(SUBTITLES)}, got {subtitles!r}")
     tts = data.get("tts", "edge")
     if tts not in TTS_BACKENDS:
         raise LessonError(f"tts must be one of {sorted(TTS_BACKENDS)}, got {tts!r}")
@@ -180,7 +198,7 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
     return Lesson(
         title=str(data.get("title", "Lesson")), characters=characters, scenes=scenes,
         fps=fps, width=int(size[0]), height=int(size[1]), tts=tts,
-        language=language, base_dir=base_dir, names=names,
+        language=language, subtitles=subtitles, base_dir=base_dir, names=names,
     )
 
 

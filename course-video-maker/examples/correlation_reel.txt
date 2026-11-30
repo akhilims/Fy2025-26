@@ -1,0 +1,28 @@
+# Reel: what is correlation (r)? Simple words, one idea per scene. Render with:
+#   python -m lessonvideo examples/correlation_reel.txt -o correlation_reel.mp4
+title: Correlation made easy
+orientation: portrait
+subtitles: caption
+language: en
+tts: edge
+character: Aman | #3c6ec8 | | | | male | short
+character: Priya | #c04a8a | | | | female | long
+
+Aman (surprised): Priya, my friends who study more get more marks. Is it luck?
+Priya (happy): No. It is called correlation. It means two things go up or down together.
+@points Correlation | Two things that move together | A number called r tells how strongly | r is between minus 1 and plus 1
+Priya (happy): Look. Each dot is one student. More study hours, more marks. Both go up. That is positive correlation, and r is near plus one.
+@chart correlation.csv hours marks scatter Study hours vs marks
+Aman (worried): But the more I use my phone, the less I sleep.
+@chart correlation.csv phone_hours sleep scatter Phone hours vs sleep
+Priya: Right. One goes up, the other comes down. That is negative correlation. Here r is near minus one.
+Aman: And shoe size and marks?
+@chart correlation.csv shoe_size test_score scatter Shoe size vs test score
+Priya (happy): No pattern at all. So r is near zero. No correlation.
+@points In real life | Advertising and sales | Exercise and health | Attendance and marks
+Priya (happy): Shops use it to check advertising and sales. Doctors use it for exercise and health.
+Aman (surprised): So if r is high, one thing causes the other?
+@points Careful! | Correlation is not causation | Ice cream sales and sunburn rise together | The hot sun causes both
+Priya (worried, others=worried): No! Ice cream sales and sunburn rise together, but the hot sun causes both.
+@points Remember | Plus one: go up together | Minus one: opposite | Zero: no link | Not the same as causation
+Priya (happy): Remember. Plus one, together. Minus one, opposite. Zero, no link. And correlation is not causation.

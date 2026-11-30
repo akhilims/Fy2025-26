@@ -11,7 +11,8 @@ from PIL import Image, ImageDraw
 
 from . import audio
 from .boards import draw_board, font, set_language
-from .characters import draw_bubble, draw_character, layout
+from .characters import HAIR_DEFAULT, draw_bubble, draw_caption, draw_character, layout
+from .sprites import draw_sprite
 from .schema import Lesson
 from .tts import TTSBackend, get_backend
 
@@ -58,31 +59,39 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
     t = frame / lesson.fps
     length = timeline.lengths[scene_index]
     portrait = lesson.portrait
-    if portrait:      # board on top, characters along the bottom, bubble in between
+    if portrait:      # board on top, characters along the bottom, subtitles in between
         board_rect = (int(w * 0.04), int(h * 0.06), int(w * 0.96), int(h * 0.44))
-        area, offset, base_y, max_scale = w, 0, int(h * 0.80), 1.3
+        area, base_y, max_scale = w, int(h * 0.80), 1.3
     else:             # characters on the left, board on the right
         board_rect = (int(w * 0.36), int(h * 0.40), int(w * 0.97), int(h * 0.93))
-        area, offset, base_y, max_scale = int(w * 0.34), 0, int(h * 0.74), 1.0
+        area, base_y, max_scale = int(w * 0.34), int(h * 0.74), 1.0
     if scene.board:
         draw_board(im, scene.board, t / length, board_rect, lesson.base_dir)
         d = ImageDraw.Draw(im)
     centres, scale = layout(len(lesson.characters), area, max_scale)
     env = timeline.envelopes[scene_index]
-    speaking = frame < len(env)
     speaker_x = area // 2
     head_top = base_y - int(125 * scale)
     for c, cx in zip(lesson.characters, centres):
         is_speaker = c.name == scene.speaker
         mood = scene.mood if is_speaker else scene.reaction
-        mouth = env[frame] if is_speaker and speaking else 0.0
-        draw_character(d, cx, base_y, scale, c.name, c.color, mood, mouth)
+        mouth = env[frame] if is_speaker and frame < len(env) else 0.0
+        if c.sprite:
+            draw_sprite(im, d, os.path.join(lesson.base_dir, c.sprite), cx, base_y, scale, c.name, mood, mouth)
+        else:
+            draw_character(d, cx, base_y, scale, c.name, c.color, mood, mouth, lesson.hair_for(c),
+                           c.hair_color or HAIR_DEFAULT)
         if is_speaker:
             speaker_x = cx
-    if portrait:
-        draw_bubble(d, speaker_x, scene.text, w, max_w=int(w * 0.9), tail_to=head_top - 6)
-    else:
-        draw_bubble(d, speaker_x, scene.text, w)
+    if lesson.subtitles in ("bubble", "both"):
+        if portrait:
+            draw_bubble(d, speaker_x, scene.text, w, max_w=int(w * 0.9), tail_to=head_top - 6)
+        else:
+            draw_bubble(d, speaker_x, scene.text, w)
+    if lesson.subtitles in ("caption", "both"):
+        progress = t / max(0.1, timeline.speech[scene_index])
+        top, bottom = (int(h * 0.465), head_top - 14) if portrait else (int(h * 0.07), int(h * 0.37))
+        draw_caption(d, scene.text, progress, w, top, bottom, max_size=38 if portrait else 34)
     return im
 
 
