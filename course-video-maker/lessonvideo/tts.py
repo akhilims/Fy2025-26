@@ -32,7 +32,7 @@ class EdgeTTS(TTSBackend):
         except ImportError as exc:
             raise TTSError("edge-tts is not installed: pip install edge-tts") from exc
         try:
-            asyncio.run(edge_tts.Communicate(text, character.voice).save(out_path))
+            asyncio.run(edge_tts.Communicate(text, character.voice, rate=character.rate or "+0%").save(out_path))
         except Exception as exc:  # network errors, bad voice name, ...
             raise TTSError(f"edge-tts failed for voice {character.voice!r}: {exc}") from exc
         return out_path

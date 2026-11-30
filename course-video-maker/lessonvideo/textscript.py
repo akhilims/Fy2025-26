@@ -110,7 +110,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
         if line.startswith("character:"):
             parts = [p.strip() for p in line[len("character:"):].split("|")]
             c: Dict[str, Any] = {"name": parts[0]}
-            keys = ["color", "voice", "espeak_voice", "pitch", "gender", "hair", "hair_color", "sprite"]
+            keys = ["color", "voice", "espeak_voice", "pitch", "gender", "hair", "hair_color", "sprite", "rate"]
             for key, val in zip(keys, parts[1:]):
                 if val:
                     c[key] = int(val) if key == "pitch" else val

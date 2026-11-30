@@ -96,3 +96,27 @@ def test_reel_example_is_portrait_with_captions_and_all_scatter_charts():
     assert {c["kind"] for c in charts} == {"scatter"}
     assert {(c["x"], c["y"]) for c in charts} == {("hours", "marks"), ("phone_hours", "sleep"), ("shoe_size", "test_score")}
     assert lesson.hair_for(lesson.characters[0]) == "short" and lesson.hair_for(lesson.characters[1]) == "long"
+
+
+def test_voice_samples_skip_failures_and_keep_going(tmp_path):
+    from lessonvideo.voicetest import make_samples
+
+    def synth(text, voice, path):
+        if "Bad" in voice:
+            raise RuntimeError("no such voice")
+        open(path, "wb").write(b"x")
+
+    logs = []
+    made = make_samples("hi", str(tmp_path / "s"), ["A-Neural", "Bad-Neural", "C-Neural"], synth, log=logs.append)
+    assert [os.path.basename(m) for m in made] == ["A-Neural.mp3", "C-Neural.mp3"]
+    assert any("Bad-Neural" in line and "no such voice" in line for line in logs)
+
+
+def test_speaking_rate_is_validated_and_passed_through():
+    from lessonvideo.schema import LessonError, parse_lesson
+    ok = parse_lesson({"characters": [{"name": "A", "rate": "-10%"}], "scenes": [{"speaker": "A", "text": "hi"}]})
+    assert ok.resolved(ok.characters[0]).rate == "-10%"
+    for bad in ("fast", "10", "+5"):
+        with pytest.raises(LessonError, match="rate"):
+            parse_lesson({"characters": [{"name": "A", "rate": bad}], "scenes": [{"speaker": "A", "text": "hi"}]})
+    assert parse_script("character: A | #111111 | | | | | | | | -5%\nA: hi\n").characters[0].rate == "-5%"

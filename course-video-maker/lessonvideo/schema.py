@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -36,6 +37,7 @@ class Character:
     gender: str = "male"                  # "male" or "female", picks the default voice
     hair: Optional[str] = None            # none/short/long/bun/ponytail; None = by gender
     hair_color: Optional[Tuple[int, int, int]] = None
+    rate: Optional[str] = None            # edge-tts speaking speed such as "-10%" (slower) or "+10%"
     sprite: Optional[str] = None          # folder of your own artwork (see README); replaces the drawn character
 
 
@@ -139,6 +141,9 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
         hair = c.get("hair")
         if hair is not None and hair not in HAIR_STYLES:
             raise LessonError(f"character {name}: hair must be one of {sorted(HAIR_STYLES)}, got {hair!r}")
+        rate = c.get("rate")
+        if rate is not None and not re.fullmatch(r"[+-]\d{1,3}%", str(rate)):
+            raise LessonError(f"character {name}: rate must look like '-10%' or '+15%', got {rate!r}")
         characters.append(Character(
             name=name,
             color=_color(c.get("color", "#3c6ec8"), f"character {name}"),
@@ -149,6 +154,7 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
             hair=hair,
             hair_color=_color(c["hair_color"], f"character {name} hair_color") if c.get("hair_color") else None,
             sprite=c.get("sprite"),
+            rate=rate,
         ))
     names = [c.name for c in characters]
 

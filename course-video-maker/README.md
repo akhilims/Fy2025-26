@@ -47,6 +47,15 @@ Each character gets a default voice from the lesson language and `gender`. Set `
 `hi-IN-SwaraNeural`) to choose one. `edge-tts --list-voices` shows all of them.
 Only the offline `espeak` voice and a fake test voice were run while building this; run `edge` once on your computer to confirm it.
 
+### Picking a better English voice
+
+```
+python -m lessonvideo.voicetest            # makes voice_samples/*.mp3, one per candidate voice (needs internet)
+```
+Listen, then put the winner's name in the character line: `character: Priya | #c04a8a | en-US-AvaMultilingualNeural | | | female`.
+To slow a voice down or speed it up, add a rate as the last field, for example `-10%`.
+A voice name that does not exist is skipped with a message, so the rest still get made.
+
 ## Writing a lesson (plain text)
 
 ```
