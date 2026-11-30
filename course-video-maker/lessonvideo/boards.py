@@ -126,7 +126,8 @@ def draw_board(im: Image.Image, board: Dict[str, Any], progress: float, rect: Re
     d = ImageDraw.Draw(im)
     d.rectangle(rect, fill=BOARD_BG, outline=FRAME, width=8)
     progress = max(0.0, min(1.0, progress))
-    {"points": _points, "code": _code, "table": _table, "chart": _chart, "flow": _flow}[board["type"]](
+    {"points": _points, "code": _code, "table": _table, "chart": _chart, "flow": _flow,
+     "image": _image}[board["type"]](
         im, d, board, progress, rect, base_dir)
 
 
@@ -185,14 +186,16 @@ def _chunk(d, lines, f, max_w: float):
     return out
 
 
-def _code(im, d, board, progress, rect, base_dir):
+def fit_code(d, board, rect):
+    """Choose font size and lines so the code fits the board.
+
+    Returns (font, line_height, lines, fits, capacity, y). `fits` is False when there are more lines than the board
+    can hold even at the smallest font; the lines are then cut and end with an ellipsis (the check warns about it).
+    """
     y = _title(d, rect, board, "Python")
-    code = board["code"].rstrip("\n").expandtabs(4)
-    src_lines = code.split("\n")
-    out = _cached_run(board["code"].rstrip("\n")) if board.get("run") else ""
-    out_line = "Output: " + out.replace("\n", " | ") if out else ""
+    src_lines = board["code"].rstrip("\n").expandtabs(4).split("\n")
     max_w = rect[2] - rect[0] - 40
-    room = rect[3] - y - (40 if out_line else 12)
+    room = rect[3] - y - (40 if board.get("run") else 12)
     f, line_h, lines = font(11, True), int(11 * 1.35), src_lines
     for size in range(26, 10, -1):               # first shrink; only when that is not enough, wrap long lines
         f, line_h = font(size, True), int(size * 1.35)
@@ -204,6 +207,18 @@ def _code(im, d, board, progress, rect, base_dir):
             lines = _chunk(d, src_lines, f, max_w)
         if len(lines) * line_h <= room:
             break
+    capacity = max(1, room // line_h)
+    fits = len(lines) <= capacity
+    if not fits and capacity >= 2:
+        lines = lines[: capacity - 1] + ["…"]
+    return f, line_h, lines, fits, capacity, y
+
+
+def _code(im, d, board, progress, rect, base_dir):
+    f, line_h, lines, _, _, y = fit_code(d, board, rect)
+    out = _cached_run(board["code"].rstrip("\n")) if board.get("run") else ""
+    out_line = "Output: " + out.replace("\n", " | ") if out else ""
+    max_w = rect[2] - rect[0] - 40
     text = "\n".join(lines)
     typed = int(len(text) * min(1.0, progress * 1.6))
     for i, line in enumerate(text[:typed].split("\n")):
@@ -264,6 +279,23 @@ def _table(im, d, board, progress, rect, base_dir):
         ry += h
 
 
+@lru_cache(maxsize=16)
+def _load_image(path: str) -> Image.Image:
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"image file not found: {path}")
+    return Image.open(path).convert("RGBA")
+
+
+def _image(im, d, board, progress, rect, base_dir):
+    """A picture (diagram, photo, screenshot) shown to fit the board, never stretched."""
+    y0 = _title(d, rect, board)
+    img = _load_image(os.path.join(base_dir, board["file"]))
+    box_w, box_h = rect[2] - rect[0] - 30, rect[3] - y0 - 12
+    scale = min(box_w / img.width, box_h / img.height, 2.0)
+    img = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))))
+    im.paste(img, (rect[0] + 15 + (box_w - img.width) // 2, y0 + (box_h - img.height) // 2), img)
+
+
 def correlation(path: str, x: str, y: str) -> float:
     """Pearson correlation r between two columns of a data file."""
     df = load_table(path)
@@ -294,6 +326,15 @@ def _chart_image(path: str, x: str, y: str, kind: str, points: int, size: Tuple[
                     fontsize=22, fontweight="bold", va="top")
         ax.set_xlabel(x.replace("_", " "), color="#ebebe1", fontsize=13)
         ax.set_ylabel(y.replace("_", " "), color="#ebebe1", fontsize=13)
+    elif kind == "pie":
+        palette = ["#ffdc78", "#78ffa0", "#78c8ff", "#ff9a78", "#d9a0ff", "#ffa0c8", "#c8e66e", "#a0e6e6"]
+        ax.pie(df[y].astype(float).tolist(), labels=df[x].astype(str).tolist(), colors=palette, autopct="%1.0f%%",
+               textprops={"color": "#ebebe1", "fontsize": 12}, wedgeprops={"edgecolor": "#1c4634", "linewidth": 2})
+        ax.set_aspect("equal")
+    elif kind == "hist":
+        ax.hist(df[x].astype(float).tolist(), bins=8, color="#ffdc78", edgecolor="#1c4634")
+        ax.set_xlabel(x.replace("_", " "), color="#ebebe1", fontsize=13)
+        ax.set_ylabel("count", color="#ebebe1", fontsize=13)
     else:
         xs, ys = df[x].astype(str).tolist()[:points], df[y].tolist()[:points]
         full = df[y].tolist()
@@ -307,7 +348,7 @@ def _chart_image(path: str, x: str, y: str, kind: str, points: int, size: Tuple[
         ax.set_xticks(range(len(df)))
         ax.set_xticklabels(df[x].astype(str).tolist(), rotation=0)
     for spine in ax.spines.values():
-        spine.set_color("#ebebe1")
+        spine.set_color("#ebebe1" if kind != "pie" else "none")
     ax.tick_params(colors="#ebebe1", labelsize=11)
     fig.tight_layout()
     fig.canvas.draw()
@@ -321,7 +362,7 @@ def _chart(im, d, board, progress, rect, base_dir):
     n = len(load_table(path))
     y0 = _title(d, rect, board)
     size = (rect[2] - rect[0] - 30, rect[3] - y0 - 10)
-    k = max(1, min(n, int(math.ceil(progress * 1.3 * n))))
+    k = n if board.get("kind") in ("pie", "hist") else max(1, min(n, int(math.ceil(progress * 1.3 * n))))
     img = _chart_image(path, board["x"], board["y"], board.get("kind", "bar"), k, size)
     im.paste(img, (rect[0] + 15, y0), img)
 

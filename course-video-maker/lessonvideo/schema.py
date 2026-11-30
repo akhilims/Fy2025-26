@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Tuple
 
 MOODS = {"neutral", "happy", "worried", "surprised"}
-BOARD_TYPES = {"points", "code", "table", "chart", "flow"}
+BOARD_TYPES = {"points", "code", "table", "chart", "flow", "image"}
 TTS_BACKENDS = {"edge", "gtts", "espeak"}
 HAIR_STYLES = {"none", "short", "long", "bun", "ponytail"}
 SUBTITLES = {"bubble", "caption", "both", "off"}
@@ -110,6 +110,7 @@ def _check_board(board: Any, where: str) -> Dict[str, Any]:
         "table": ["file"],
         "chart": ["file", "x", "y"],
         "flow": ["steps"],
+        "image": ["file"],
     }[kind]
     for key in required:
         if key not in board:

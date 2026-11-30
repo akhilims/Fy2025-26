@@ -6,7 +6,10 @@ import subprocess
 import sys
 from typing import Dict, List, Tuple
 
-from .boards import load_table
+from PIL import Image, ImageDraw
+
+from .boards import fit_code, load_table
+from .render import board_rect
 from .schema import Lesson
 
 WORDS_PER_SECOND = 2.6          # typical speaking speed of the voices
@@ -22,7 +25,10 @@ def check_lesson(lesson: Lesson) -> Tuple[List[str], Dict[str, float]]:
             continue
         seen.add(repr(sorted(board.items())))
         kind = board["type"]
-        if kind in ("table", "chart"):
+        if kind == "image":
+            if not os.path.exists(os.path.join(lesson.base_dir, board["file"])):
+                problems.append(f"scene {i}: image file {board['file']} not found")
+        elif kind in ("table", "chart"):
             path = os.path.join(lesson.base_dir, board["file"])
             try:
                 df = load_table(path)
@@ -39,7 +45,14 @@ def check_lesson(lesson: Lesson) -> Tuple[List[str], Dict[str, float]]:
                         df[c].astype(float)
                     except (TypeError, ValueError):
                         problems.append(f"scene {i}: scatter column {c!r} must be numbers")
-        elif kind == "code" and board.get("run"):
+        elif kind == "code":
+            d = ImageDraw.Draw(Image.new("RGB", (lesson.width, lesson.height)))
+            _, _, shown, fits, capacity, _ = fit_code(d, board, board_rect(lesson.width, lesson.height))
+            if not fits:
+                n = len(board["code"].rstrip("\n").split("\n"))
+                problems.append(f"scene {i}: the code has {n} lines but the board holds about {capacity}. "
+                                f"Split it over two @code blocks")
+        if kind == "code" and board.get("run"):
             try:
                 r = subprocess.run([sys.executable, "-I", "-c", board["code"]], capture_output=True, text=True, timeout=10)
             except subprocess.TimeoutExpired:

@@ -51,6 +51,13 @@ def _background(lesson: Lesson) -> Image.Image:
     return im
 
 
+def board_rect(width: int, height: int) -> tuple:
+    """Where the blackboard sits: on top in portrait, on the right in landscape."""
+    if height > width:
+        return (int(width * 0.04), int(height * 0.06), int(width * 0.96), int(height * 0.44))
+    return (int(width * 0.36), int(height * 0.40), int(width * 0.97), int(height * 0.93))
+
+
 def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, timeline: Timeline) -> Image.Image:
     scene = lesson.scenes[scene_index]
     w, h = lesson.width, lesson.height
@@ -60,13 +67,11 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
     length = timeline.lengths[scene_index]
     portrait = lesson.portrait
     if portrait:      # board on top, characters along the bottom, subtitles in between
-        board_rect = (int(w * 0.04), int(h * 0.06), int(w * 0.96), int(h * 0.44))
         area, base_y, max_scale = w, int(h * 0.80), 1.3
     else:             # characters on the left, board on the right
-        board_rect = (int(w * 0.36), int(h * 0.40), int(w * 0.97), int(h * 0.93))
         area, base_y, max_scale = int(w * 0.34), int(h * 0.74), 1.0
     if scene.board:
-        draw_board(im, scene.board, t / length, board_rect, lesson.base_dir)
+        draw_board(im, scene.board, t / length, board_rect(w, h), lesson.base_dir)
         d = ImageDraw.Draw(im)
     centres, scale = layout(len(lesson.characters), area, max_scale)
     env = timeline.envelopes[scene_index]

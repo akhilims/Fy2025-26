@@ -77,7 +77,8 @@ for bill in [120, 250]:
 print(total)
 @end
 @table sales.csv highlight=amount Today's sales      # .csv or .xlsx, next to the script
-@chart sales.csv day amount bar Sales per day        # bar or line
+@chart sales.csv day amount bar Sales per day        # bar, line, scatter, pie, hist (hist: repeat the column: score score hist)
+@image diagram.png Title                             # any PNG or JPG picture, shown to fit the board
 @clear
 ```
 

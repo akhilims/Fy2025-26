@@ -75,3 +75,23 @@ def test_batch_renders_every_script_and_keeps_going_after_a_bad_one(tmp_path, mo
 def test_output_flag_rejected_for_several_lessons(capsys):
     assert cli.main(["a.txt", "b.txt", "-o", "x.mp4"]) == 1
     assert "one lesson" in capsys.readouterr().err
+
+
+def test_check_tells_you_to_split_code_that_is_too_long():
+    body = "\n".join(f"v{i} = {i}" for i in range(60))
+    problems, _ = check_lesson(lesson(f"@code\n{body}\n@end\nA: look at all this code\n"))
+    assert len(problems) == 1 and "60 lines" in problems[0] and "Split" in problems[0]
+
+
+def test_check_accepts_normal_if_else_code():
+    code = 'marks = 72\nif marks >= 60:\n    print("pass")\nelse:\n    print("fail")'
+    assert check_lesson(lesson(f"@code run\n{code}\n@end\nA: hi\n"))[0] == []
+
+
+def test_image_and_new_chart_kinds_in_scripts_and_check(tmp_path):
+    l = lesson("@image missing.png My diagram\nA: one\n@chart village.csv name income pie Shares\nA: two\n"
+               "@chart correlation.csv marks marks hist Marks spread\nA: three\n")
+    kinds = [(s.board["type"], s.board.get("kind")) for s in l.scenes]
+    assert kinds == [("image", None), ("chart", "pie"), ("chart", "hist")]
+    problems, _ = check_lesson(l)
+    assert len(problems) == 1 and "missing.png" in problems[0]

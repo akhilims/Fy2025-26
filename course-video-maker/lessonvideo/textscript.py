@@ -73,10 +73,17 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
                     raise LessonError(f"{where}: @chart needs 'file xcolumn ycolumn [bar|line|scatter] [title]'")
                 board = {"type": "chart", "file": words[0], "x": words[1], "y": words[2]}
                 extra = words[3:]
-                if extra and extra[0] in ("bar", "line", "scatter"):
+                if extra and extra[0] in ("bar", "line", "scatter", "pie", "hist"):
                     board["kind"] = extra.pop(0)
                 if extra:
                     board["title"] = " ".join(extra)
+            elif head == "image":
+                words = rest.split()
+                if not words:
+                    raise LessonError(f"{where}: @image needs a file name")
+                board = {"type": "image", "file": words[0]}
+                if words[1:]:
+                    board["title"] = " ".join(words[1:])
             elif head == "code":
                 words = rest.split()
                 run = bool(words) and words[0] == "run"
