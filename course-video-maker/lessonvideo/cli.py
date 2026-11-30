@@ -25,6 +25,7 @@ def main(argv=None) -> int:
     p.add_argument("--language", choices=sorted(LANGUAGES), help="en, hi or bn. Overrides the lesson file")
     p.add_argument("--orientation", choices=["landscape", "portrait"],
                    help="landscape 16:9 (YouTube) or portrait 9:16 (Shorts, Reels). Overrides the lesson file")
+    p.add_argument("--seed", type=int, help="fix the random look (use the number printed when it was made)")
     p.add_argument("--hd", action="store_true", help="export at 1080x1920 (portrait) or 1920x1080 (landscape)")
     p.add_argument("--keep-audio", metavar="DIR", help="also keep the per-line audio files (one lesson only)")
     args = p.parse_args(argv)
@@ -41,6 +42,9 @@ def main(argv=None) -> int:
                 lesson.language = args.language
             if args.tts:
                 lesson.tts = args.tts
+            if args.seed is not None:
+                lesson.seed = args.seed
+                lesson.colors = "random"
             problems, info = check_lesson(lesson)
             for problem in problems:
                 print(f"{path}: {problem}", file=sys.stderr)

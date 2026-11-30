@@ -46,7 +46,7 @@ def test_long_caption_shrinks_to_fit_band():
 
 def head_pixels(hair):
     im = Image.new("RGB", (300, 400), "white")
-    draw_character(ImageDraw.Draw(im), 150, 250, 1.0, "X", (10, 100, 200), "neutral", 0.0, hair)
+    draw_character(im, 150, 250, 1.0, "X", (10, 100, 200), "neutral", 0.0, hair)
     return im.tobytes()
 
 
@@ -169,10 +169,63 @@ def test_stage_speaker_shows_only_who_is_talking():
         lesson = parse_lesson(dict(data, stage=stage))
         return frame_for(lesson, _background(lesson), 0, 0, tl)
     # A stands on the left when both are on stage, and is absent when only the speaker shows
-    assert frame("both").getpixel((67, 420)) == (200, 0, 0)
-    assert frame("speaker").getpixel((67, 420)) != (200, 0, 0)
-    floor = (245, 232, 205)
-    assert frame("both").getpixel((135, 420)) == floor                       # nobody stands in the middle
-    assert frame("speaker").getpixel((135, 420)) != floor                    # the speaker is centred
+    count = lambda img, colour, x_max: sum(1 for x in range(x_max) for y in range(480) if img.getpixel((x, y)) == colour)
+    assert count(frame("both"), (200, 0, 0), 270) > 500                      # A's red top is on screen
+    assert count(frame("speaker"), (200, 0, 0), 270) == 0                    # A is gone
+    assert count(frame("both"), (0, 0, 200), 100) == 0                       # B stands on the right...
+    assert count(frame("speaker"), (0, 0, 200), 100) > 0                     # ...and moves to the middle alone
     with pytest.raises(Exception, match="stage"):
         parse_lesson(dict(data, stage="everyone"))
+
+
+HAIR = (40, 28, 24)
+
+
+def female_pixels():
+    im = Image.new("RGB", (300, 400), "white")
+    draw_character(im, 150, 250, 1.0, "P", (192, 74, 138), "neutral", 0.0, "long", HAIR, True)
+    return im
+
+
+def test_long_hair_falls_at_the_sides_and_leaves_no_beard():
+    im = female_pixels()
+    assert im.getpixel((150 - 50, 250 + 10)) == HAIR and im.getpixel((150 + 50, 250 + 10)) == HAIR     # side curtains
+    for dy in (-22, -10, 0, 12, 30):                       # straight below the chin: neck and top, never hair
+        assert im.getpixel((150, 250 + dy)) != HAIR
+
+
+def test_characters_have_smooth_edges_not_jagged_ones():
+    im = female_pixels()
+    shades = {im.getpixel((x, 250 - 60)) for x in range(80, 110)}     # across the hair/face edge
+    assert len(shades) > 4                                             # many in-between colours = anti-aliased
+
+
+def test_male_and_female_look_different_and_skin_colour_can_change():
+    def draw(female, skin):
+        im = Image.new("RGB", (300, 400), "white")
+        draw_character(im, 150, 250, 1.0, "X", (10, 100, 200), "happy", 0.0, "short", HAIR, female, skin)
+        return im.tobytes()
+    assert draw(True, (226, 180, 140)) != draw(False, (226, 180, 140)) != draw(False, (140, 95, 70))
+
+
+def test_blink_and_mouth_levels_change_the_picture():
+    def draw(**kw):
+        im = Image.new("RGB", (300, 400), "white")
+        draw_character(im, 150, 250, 1.0, "X", (10, 100, 200), "neutral", kw.get("mouth", 0.0), "short", HAIR,
+                       False, (226, 180, 140), kw.get("blink", False))
+        return im.tobytes()
+    assert draw() != draw(blink=True) and draw() != draw(mouth=1.0) and draw(mouth=0.2) != draw(mouth=1.0)
+
+
+def test_causation_reel_data_supports_the_story():
+    import pandas as pd
+    df = pd.read_csv(os.path.join(EXAMPLES, "icecream.csv"))
+    r = df.corr()
+    assert r.loc["ice_cream", "sunburn"] > 0.9                                   # ice cream and sunburn rise together...
+    assert r.loc["temperature", "ice_cream"] > r.loc["ice_cream", "sunburn"]     # ...but the hot sun explains both better
+    assert r.loc["temperature", "sunburn"] > r.loc["ice_cream", "sunburn"]
+    lesson = load_script(os.path.join(EXAMPLES, "correlation_vs_causation_reel.txt"))
+    words = sum(len(s.text.split()) for s in lesson.scenes)
+    assert lesson.portrait and lesson.colors == "random" and lesson.stage == "both" and 90 <= words <= 125
+    assert board_of(lesson, "ice cream sales go up")[0] == "chart"
+    assert board_of(lesson, "hidden culprit is the hot sun")[1]["title"] == "The hidden culprit"

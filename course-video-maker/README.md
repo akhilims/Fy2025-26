@@ -28,6 +28,14 @@ Options: `--check` (test the script: data files, code, length; makes nothing), `
 - Characters have `hair`: `none`, `short`, `long`, `bun`, `ponytail` (default: short for male, long for female) and `hair_color` such as `#aa5500`.
   Character line: `name | color | voice | espeak voice | pitch | gender | hair | hair color | sprite folder`.
 
+### Random looks (a new look for every video)
+
+`colors: random` in the script header gives each video a different matching look: wall, floor, background pattern,
+blackboard colour and everyone's clothes. Skin and hair never change. Clothes always stand out from the wall.
+The look number is printed when the video is made (`Look #48213`). To get the same look again, add `seed: 48213` to the
+script, or run with `--seed 48213`. Without `colors: random`, the colours you wrote in the script are used.
+`stage: both` keeps everyone on screen (default); `stage: speaker` shows only who is talking.
+
 ### Your own, more realistic characters (sprites)
 
 Draw or generate PNG pictures with transparent backgrounds and put them in a folder, for example `art/priya/`:

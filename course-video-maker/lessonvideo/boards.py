@@ -16,6 +16,13 @@ GREEN = (120, 255, 160)
 BOARD_BG = (28, 70, 52)
 FRAME = (120, 80, 40)
 
+
+def set_theme(board, frame) -> None:
+    """Blackboard and frame colours for the video being drawn."""
+    global BOARD_BG, FRAME
+    BOARD_BG, FRAME = tuple(board), tuple(frame)
+    _chart_image.cache_clear()
+
 _SANS = ["DejaVuSans.ttf", "arial.ttf", "Arial.ttf", "segoeui.ttf", "Helvetica.ttc", "LiberationSans-Regular.ttf"]
 _MONO = ["DejaVuSansMono.ttf", "consola.ttf", "Menlo.ttc", "Courier New.ttf", "LiberationMono-Regular.ttf"]
 
@@ -296,6 +303,10 @@ def _image(im, d, board, progress, rect, base_dir):
     im.paste(img, (rect[0] + 15 + (box_w - img.width) // 2, y0 + (box_h - img.height) // 2), img)
 
 
+def _hex(c) -> str:
+    return "#%02x%02x%02x" % tuple(c)
+
+
 def correlation(path: str, x: str, y: str) -> float:
     """Pearson correlation r between two columns of a data file."""
     df = load_table(path)
@@ -313,7 +324,7 @@ def _chart_image(path: str, x: str, y: str, kind: str, points: int, size: Tuple[
     ax.set_facecolor("none")
     if kind == "scatter":
         fx, fy = df[x].astype(float).tolist(), df[y].astype(float).tolist()
-        ax.scatter(fx[:points], fy[:points], s=80, color="#ffdc78", edgecolors="#1c4634", zorder=3)
+        ax.scatter(fx[:points], fy[:points], s=80, color="#ffdc78", edgecolors=_hex(BOARD_BG), zorder=3)
         pad_x, pad_y = (max(fx) - min(fx)) * 0.08 or 1, (max(fy) - min(fy)) * 0.12 or 1
         ax.set_xlim(min(fx) - pad_x, max(fx) + pad_x)
         ax.set_ylim(min(fy) - pad_y, max(fy) + pad_y)
@@ -329,10 +340,10 @@ def _chart_image(path: str, x: str, y: str, kind: str, points: int, size: Tuple[
     elif kind == "pie":
         palette = ["#ffdc78", "#78ffa0", "#78c8ff", "#ff9a78", "#d9a0ff", "#ffa0c8", "#c8e66e", "#a0e6e6"]
         ax.pie(df[y].astype(float).tolist(), labels=df[x].astype(str).tolist(), colors=palette, autopct="%1.0f%%",
-               textprops={"color": "#ebebe1", "fontsize": 12}, wedgeprops={"edgecolor": "#1c4634", "linewidth": 2})
+               textprops={"color": "#ebebe1", "fontsize": 12}, wedgeprops={"edgecolor": _hex(BOARD_BG), "linewidth": 2})
         ax.set_aspect("equal")
     elif kind == "hist":
-        ax.hist(df[x].astype(float).tolist(), bins=8, color="#ffdc78", edgecolor="#1c4634")
+        ax.hist(df[x].astype(float).tolist(), bins=8, color="#ffdc78", edgecolor=_hex(BOARD_BG))
         ax.set_xlabel(x.replace("_", " "), color="#ebebe1", fontsize=13)
         ax.set_ylabel("count", color="#ebebe1", fontsize=13)
     else:

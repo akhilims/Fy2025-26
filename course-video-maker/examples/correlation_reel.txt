@@ -3,6 +3,7 @@
 title: Correlation made easy
 orientation: portrait
 subtitles: caption
+colors: random
 language: en
 tts: edge
 character: Aman | #3c6ec8 | | | | male | short

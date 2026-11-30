@@ -1,0 +1,26 @@
+# Reel (~40s): correlation is not causation, funny version. Render:
+#   python -m lessonvideo examples/correlation_vs_causation_reel.txt --hd -o causation.mp4
+title: Correlation vs causation
+orientation: portrait
+subtitles: caption
+stage: both
+colors: random
+language: en
+tts: edge
+character: Aman | #3c6ec8 | | | | male | short
+character: Priya | #c04a8a | | | | female | long
+
+@chart icecream.csv ice_cream sunburn scatter Ice cream sales vs sunburn
+Aman (happy, others=surprised, pause=0.3): Priya, shocking news! When ice cream sales go up, sunburn goes up too!
+Priya (happy, pause=0.3): Yes. That is correlation. The two things move together.
+Aman (worried, pause=0.3): So ice cream causes sunburn? Should we ban ice cream?
+@points Correlation vs causation | Correlation: two things move together | Causation: one makes the other happen
+Priya (surprised, pause=0.3): Hold on! Correlation does not mean causation.
+@points The hidden culprit | Hot sun: more people buy ice cream | Hot sun: more sunburn | Ice cream is innocent
+Priya (happy, pause=0.3): The hidden culprit is the hot sun. It makes people buy ice cream, and it burns their skin.
+Aman (surprised, pause=0.3): So ice cream is innocent? My chocolate bar is saved!
+@points A silly example | More firefighters at a fire | More damage at a fire | Do firefighters cause damage?
+Priya (happy, pause=0.3): Yes! Another one: more firefighters at a fire, more damage. So firefighters cause damage?
+Aman (worried, pause=0.3): Never! A big fire causes both!
+@points Remember | Correlation is not causation | Look for the hidden culprit
+Priya (happy, pause=0.3): Exactly. Before blaming one thing, look for the hidden culprit.

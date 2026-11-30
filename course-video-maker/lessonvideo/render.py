@@ -1,7 +1,9 @@
 """Turn a Lesson into an MP4: speech for each line, then frames timed to that speech."""
 from __future__ import annotations
 
+import math
 import os
+import random
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -10,10 +12,11 @@ from typing import List, Optional
 from PIL import Image, ImageDraw
 
 from . import audio
-from .boards import draw_board, font, set_language
-from .characters import HAIR_DEFAULT, draw_bubble, draw_caption, draw_character, layout
+from .boards import draw_board, font, set_language, set_theme
+from .characters import HAIR_DEFAULT, SKIN, draw_bubble, draw_caption, draw_character, layout
 from .sprites import draw_sprite
 from .schema import Lesson
+from .theme import DEFAULT_THEME, pick_look
 from .tts import TTSBackend, get_backend
 
 
@@ -43,11 +46,24 @@ def build_audio(lesson: Lesson, work_dir: str, backend: TTSBackend, log=print) -
 
 def _background(lesson: Lesson) -> Image.Image:
     w, h = lesson.width, lesson.height
-    im = Image.new("RGB", (w, h), (245, 232, 205))
+    t = lesson.look.theme if lesson.look else DEFAULT_THEME
+    im = Image.new("RGB", (w, h), t.wall)
     d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, w, int(h * 0.35)], fill=(255, 214, 160))
-    d.rectangle([0, int(h * (0.93 if lesson.portrait else 0.87)), w, h], fill=(140, 95, 60))
-    d.text((w // 2, 14), lesson.title, font=font(18), fill=(90, 50, 20), anchor="mt")
+    sky_h, floor_y = int(h * 0.35), int(h * (0.93 if lesson.portrait else 0.87))
+    d.rectangle([0, 0, w, sky_h], fill=t.sky)
+    if t.pattern == "stripes":
+        for x in range(0, w, 36):
+            d.rectangle([x, sky_h, x + 14, floor_y], fill=tuple(int(v * 0.965) for v in t.wall))
+    elif t.pattern == "dots":
+        for y in range(sky_h + 24, floor_y, 48):
+            for x in range(24 + (y // 48 % 2) * 24, w, 48):
+                d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=tuple(int(v * 0.95) for v in t.wall))
+    elif t.pattern == "gradient":
+        for y in range(sky_h, floor_y):
+            k = (y - sky_h) / max(1, floor_y - sky_h)
+            d.line([0, y, w, y], fill=tuple(int(v * (1.0 - 0.10 * k)) for v in t.wall))
+    d.rectangle([0, floor_y, w, h], fill=t.floor)
+    d.text((w // 2, 14), lesson.title, font=font(18), fill=t.title, anchor="mt")
     return im
 
 
@@ -82,11 +98,14 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
         is_speaker = c.name == scene.speaker
         mood = scene.mood if is_speaker else scene.reaction
         mouth = env[frame] if is_speaker and frame < len(env) else 0.0
+        phase = sum(map(ord, c.name)) % 7
+        blink = (frame + phase * lesson.fps // 3) % (3 * lesson.fps) < max(1, lesson.fps // 8)
+        dy = -int(mouth * 3) if is_speaker else int(round(2 * math.sin(2 * math.pi * 0.7 * t + phase)))
         if c.sprite:
             draw_sprite(im, d, os.path.join(lesson.base_dir, c.sprite), cx, base_y, scale, c.name, mood, mouth)
         else:
-            draw_character(d, cx, base_y, scale, c.name, c.color, mood, mouth, lesson.hair_for(c),
-                           c.hair_color or HAIR_DEFAULT)
+            draw_character(im, cx, base_y, scale, c.name, lesson.look.clothes[c.name] if lesson.look else c.color, mood, mouth, lesson.hair_for(c),
+                           c.hair_color or HAIR_DEFAULT, c.gender == "female", c.skin or SKIN, blink, dy)
         if is_speaker:
             speaker_x = cx
     if lesson.subtitles in ("bubble", "both"):
@@ -112,6 +131,13 @@ def render_lesson(lesson: Lesson, out_path: str, backend: Optional[TTSBackend] =
     ffmpeg = audio.require_ffmpeg()
     backend = backend or get_backend(lesson.tts, lesson.language)
     set_language(lesson.language)
+    lesson.look = None
+    if lesson.colors == "random":
+        seed = lesson.seed if lesson.seed is not None else random.randrange(1, 10 ** 6)
+        lesson.look = pick_look(seed, [c.name for c in lesson.characters])
+        log(f"Look #{seed}: {lesson.look.theme.name}, {lesson.look.theme.pattern}. Add 'seed: {seed}' to the script to keep it.")
+    t = lesson.look.theme if lesson.look else DEFAULT_THEME
+    set_theme(t.board, t.frame)
     own_tmp = None
     if work_dir is None:
         own_tmp = tempfile.TemporaryDirectory()

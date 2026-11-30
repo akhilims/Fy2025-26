@@ -1,10 +1,11 @@
-# Reel (~55s): mean vs median, funny version. Only the speaker is on screen (stage: speaker).
+# Reel (~55s): mean vs median, funny version. Both characters stay on screen (stage: both).
 # Render:  python -m lessonvideo examples/mean_vs_median_reel.txt --hd -o mean_vs_median.mp4
 # village.csv: monthly income in rupees thousand. Mean = 510, median = 12.
 title: Mean vs median
 orientation: portrait
 subtitles: caption
-stage: speaker
+stage: both
+colors: random
 language: en
 tts: edge
 character: Aman | #3c6ec8 | | | | male | short
@@ -13,7 +14,7 @@ character: Priya | #c04a8a | | | | female | long
 Aman (worried, pause=0.3): Priya! They say our village's average income is five lakh a month! But we earn twelve thousand. We count coins for chai!
 Priya (surprised, pause=0.3): Five lakh average? Then your Papa should drive a Fortuner, not a cycle!
 @chart village.csv name income bar Monthly income (Rs thousand)
-Priya (happy, pause=0.3): Look. Seven villagers earn a little. And one giant bar: Seth Dhanraj, forty lakh. His dog's biscuit budget beats your salary!
+Priya (happy, others=surprised, pause=0.3): Look. Seven villagers earn a little. And one giant bar: Seth Dhanraj, forty lakh. His dog's biscuit budget beats your salary!
 Aman (surprised, pause=0.3): One rich man dragged the whole average up!
 @points Mean | Add everything, then divide | One giant number fools it
 Priya (happy, pause=0.3): Yes! The mean adds everything and divides. When Seth Ji walks in, the whole village is rich on paper.

@@ -101,7 +101,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
             else:
                 raise LessonError(f"{where}: unknown directive @{head}")
             continue
-        m = re.match(r"^(title|tts|language|fps|size|orientation|subtitles|stage)\s*:\s*(.+)$", line)
+        m = re.match(r"^(title|tts|language|fps|size|orientation|subtitles|stage|colors|seed)\s*:\s*(.+)$", line)
         if m:
             key, val = m.group(1), m.group(2).strip()
             if key == "size":
@@ -117,7 +117,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
         if line.startswith("character:"):
             parts = [p.strip() for p in line[len("character:"):].split("|")]
             c: Dict[str, Any] = {"name": parts[0]}
-            keys = ["color", "voice", "espeak_voice", "pitch", "gender", "hair", "hair_color", "sprite", "rate"]
+            keys = ["color", "voice", "espeak_voice", "pitch", "gender", "hair", "hair_color", "sprite", "rate", "skin"]
             for key, val in zip(keys, parts[1:]):
                 if val:
                     c[key] = int(val) if key == "pitch" else val
