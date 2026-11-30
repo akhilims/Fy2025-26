@@ -73,11 +73,12 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
     if scene.board:
         draw_board(im, scene.board, t / length, board_rect(w, h), lesson.base_dir)
         d = ImageDraw.Draw(im)
-    centres, scale = layout(len(lesson.characters), area, max_scale)
+    cast = [c for c in lesson.characters if lesson.stage == "both" or c.name == scene.speaker]
+    centres, scale = layout(len(cast), area, max_scale)
     env = timeline.envelopes[scene_index]
     speaker_x = area // 2
     head_top = base_y - int(125 * scale)
-    for c, cx in zip(lesson.characters, centres):
+    for c, cx in zip(cast, centres):
         is_speaker = c.name == scene.speaker
         mood = scene.mood if is_speaker else scene.reaction
         mouth = env[frame] if is_speaker and frame < len(env) else 0.0

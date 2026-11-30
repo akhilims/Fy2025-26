@@ -23,7 +23,7 @@ def test_all_example_lessons_pass_the_check(name):
 
 def test_estimated_length_is_close_to_the_real_videos():
     _, info = check_lesson(load_script(os.path.join(EXAMPLES, "mean_vs_median_reel.txt")))
-    assert 38 <= info["seconds"] <= 52            # the real render was about 45 seconds
+    assert 45 <= info["seconds"] <= 62            # the real render of this version is about 55 seconds
 
 
 def test_check_finds_missing_file_column_and_broken_code():

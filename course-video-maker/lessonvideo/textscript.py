@@ -101,7 +101,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
             else:
                 raise LessonError(f"{where}: unknown directive @{head}")
             continue
-        m = re.match(r"^(title|tts|language|fps|size|orientation|subtitles)\s*:\s*(.+)$", line)
+        m = re.match(r"^(title|tts|language|fps|size|orientation|subtitles|stage)\s*:\s*(.+)$", line)
         if m:
             key, val = m.group(1), m.group(2).strip()
             if key == "size":

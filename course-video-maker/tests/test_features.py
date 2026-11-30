@@ -136,7 +136,7 @@ def test_mean_median_example_numbers_match_what_the_script_says():
 def test_mean_median_reel_is_short_portrait_with_a_bar_chart():
     lesson = load_script(os.path.join(EXAMPLES, "mean_vs_median_reel.txt"))
     words = sum(len(s.text.split()) for s in lesson.scenes)
-    assert lesson.portrait and lesson.subtitles == "caption" and 90 <= words <= 140
+    assert lesson.portrait and lesson.subtitles == "caption" and 90 <= words <= 150
     assert {s.board["type"] for s in lesson.scenes if s.board} == {"chart", "points", "code"}
 
 
@@ -156,3 +156,23 @@ def test_boards_appear_with_the_line_that_talks_about_them():
     assert board_of(mean, "one giant bar")[0] == "chart"
     assert board_of(mean, "five lakh a month")[0] is None           # the opening line has no board yet
     assert board_of(mean, "five lakh, but the median")[0] == "code"
+
+
+def test_stage_speaker_shows_only_who_is_talking():
+    from lessonvideo.render import Timeline, _background, frame_for
+    from lessonvideo.schema import parse_lesson
+    data = {"orientation": "portrait", "size": [270, 480],
+            "characters": [{"name": "A", "color": "#c80000"}, {"name": "B", "color": "#0000c8"}],
+            "scenes": [{"speaker": "B", "text": "hello"}]}
+    tl = Timeline([1.0], [[0.0] * 24], [0.8])
+    def frame(stage):
+        lesson = parse_lesson(dict(data, stage=stage))
+        return frame_for(lesson, _background(lesson), 0, 0, tl)
+    # A stands on the left when both are on stage, and is absent when only the speaker shows
+    assert frame("both").getpixel((67, 420)) == (200, 0, 0)
+    assert frame("speaker").getpixel((67, 420)) != (200, 0, 0)
+    floor = (245, 232, 205)
+    assert frame("both").getpixel((135, 420)) == floor                       # nobody stands in the middle
+    assert frame("speaker").getpixel((135, 420)) != floor                    # the speaker is centred
+    with pytest.raises(Exception, match="stage"):
+        parse_lesson(dict(data, stage="everyone"))

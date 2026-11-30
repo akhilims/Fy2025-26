@@ -12,6 +12,7 @@ BOARD_TYPES = {"points", "code", "table", "chart", "flow", "image"}
 TTS_BACKENDS = {"edge", "gtts", "espeak"}
 HAIR_STYLES = {"none", "short", "long", "bun", "ponytail"}
 SUBTITLES = {"bubble", "caption", "both", "off"}
+STAGES = {"both", "speaker"}
 ORIENTATIONS = {"landscape": (960, 540), "portrait": (540, 960)}
 
 # Default voices when a character does not name one: (edge-tts voice, espeak voice) per language and gender.
@@ -62,6 +63,7 @@ class Lesson:
     tts: str = "edge"
     language: str = "en"                  # en, hi or bn
     subtitles: str = "bubble"             # bubble, caption (reel style), both or off
+    stage: str = "both"                   # both = everyone stays on screen; speaker = only who is talking
     base_dir: str = "."
     names: List[str] = field(default_factory=list)
 
@@ -187,6 +189,9 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
     subtitles = data.get("subtitles", "bubble")
     if subtitles not in SUBTITLES:
         raise LessonError(f"subtitles must be one of {sorted(SUBTITLES)}, got {subtitles!r}")
+    stage = data.get("stage", "both")
+    if stage not in STAGES:
+        raise LessonError(f"stage must be one of {sorted(STAGES)}, got {stage!r}")
     tts = data.get("tts", "edge")
     if tts not in TTS_BACKENDS:
         raise LessonError(f"tts must be one of {sorted(TTS_BACKENDS)}, got {tts!r}")
@@ -206,7 +211,7 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
     return Lesson(
         title=str(data.get("title", "Lesson")), characters=characters, scenes=scenes,
         fps=fps, width=int(size[0]), height=int(size[1]), tts=tts,
-        language=language, subtitles=subtitles, base_dir=base_dir, names=names,
+        language=language, subtitles=subtitles, stage=stage, base_dir=base_dir, names=names,
     )
 
 
