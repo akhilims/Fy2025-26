@@ -120,3 +120,39 @@ def test_speaking_rate_is_validated_and_passed_through():
         with pytest.raises(LessonError, match="rate"):
             parse_lesson({"characters": [{"name": "A", "rate": bad}], "scenes": [{"speaker": "A", "text": "hi"}]})
     assert parse_script("character: A | #111111 | | | | | | | | -5%\nA: hi\n").characters[0].rate == "-5%"
+
+
+def test_mean_median_example_numbers_match_what_the_script_says():
+    from statistics import mean, median
+    import pandas as pd
+    income = pd.read_csv(os.path.join(EXAMPLES, "village.csv"))["income"].tolist()
+    assert round(mean(income)) == 510 and median(income) == 12          # "five lakh" vs "twelve thousand"
+    assert max(income) == 4000                                           # "forty lakh" billionaire
+    code = [s.board for s in load_script(os.path.join(EXAMPLES, "mean_vs_median_reel.txt")).scenes
+            if s.board and s.board["type"] == "code"][0]
+    assert boards.run_code(code["code"]) == "510 12"
+
+
+def test_mean_median_reel_is_short_portrait_with_a_bar_chart():
+    lesson = load_script(os.path.join(EXAMPLES, "mean_vs_median_reel.txt"))
+    words = sum(len(s.text.split()) for s in lesson.scenes)
+    assert lesson.portrait and lesson.subtitles == "caption" and 90 <= words <= 140
+    assert {s.board["type"] for s in lesson.scenes if s.board} == {"chart", "points", "code"}
+
+
+def board_of(lesson, text):
+    scene = next(s for s in lesson.scenes if text in s.text)
+    return scene.board and scene.board["type"], scene.board
+
+
+def test_boards_appear_with_the_line_that_talks_about_them():
+    corr = load_script(os.path.join(EXAMPLES, "correlation_reel.txt"))
+    assert board_of(corr, "It is called correlation")[0] == "points"
+    kind, board = board_of(corr, "Each dot is one student")
+    assert kind == "chart" and board["y"] == "marks"
+    assert board_of(corr, "my phone")[1]["y"] == "sleep"
+    assert board_of(corr, "shoe size and marks")[1]["y"] == "test_score"
+    mean = load_script(os.path.join(EXAMPLES, "mean_vs_median_reel.txt"))
+    assert board_of(mean, "one giant bar")[0] == "chart"
+    assert board_of(mean, "five lakh a month")[0] is None           # the opening line has no board yet
+    assert board_of(mean, "five lakh, but the median")[0] == "code"

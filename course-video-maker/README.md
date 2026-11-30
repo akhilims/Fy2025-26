@@ -81,7 +81,7 @@ print(total)
 @clear
 ```
 
-Moods: `neutral`, `happy`, `worried`, `surprised`. A board stays on screen until the next board or `@clear`.
+Moods: `neutral`, `happy`, `worried`, `surprised`. A board shows with the line right after it and stays until the next board or `@clear`, so put each `@` line just BEFORE the line that talks about it.
 Up to 6 characters. The same lesson can also be written as JSON (see `lessonvideo/schema.py`).
 
 ## Tests

@@ -1,0 +1,26 @@
+# Reel (~45s): mean vs median, with a village billionaire. Render with:
+#   python -m lessonvideo examples/mean_vs_median_reel.txt -o mean_vs_median.mp4
+# village.csv: monthly income in rupees thousand. Mean = 510, median = 12.
+title: Mean vs median
+orientation: portrait
+subtitles: caption
+language: en
+tts: edge
+character: Aman | #3c6ec8 | | | | male | short
+character: Priya | #c04a8a | | | | female | long
+
+Aman (worried, pause=0.3): Priya! They say the average income in my village is five lakh a month! But we earn twelve thousand. We count coins for chai!
+@chart village.csv name income bar Monthly income (Rs thousand)
+Priya (happy, pause=0.3): Then the average lied. Look. Seven villagers earn a little. And one giant bar: Seth Dhanraj, the village billionaire, earns forty lakh!
+Aman (surprised, pause=0.3): One rich man dragged the whole average up!
+@points Mean | Add everything, then divide | One giant number fools it
+Priya (happy, pause=0.3): Yes! The mean adds everything and divides, so one giant number fools it.
+@points Median | Line everyone up in order | Pick the middle person | The billionaire cannot bully the middle
+Priya (happy, pause=0.3): The median is smarter. Line everyone up and pick the middle person. The billionaire cannot bully the middle.
+@code run Python, in rupees thousand
+from statistics import mean, median
+income = [9, 10, 11, 12, 12, 13, 14, 4000]
+print(round(mean(income)), round(median(income)))
+@end
+Aman (surprised, pause=0.3): So the mean says five lakh, but the median says twelve thousand?
+Priya (happy, pause=0.3): Remember, always ask who the billionaire is, before you trust an average!
