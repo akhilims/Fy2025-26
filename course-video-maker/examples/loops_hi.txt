@@ -1,0 +1,27 @@
+# Hindi version of the loops lesson. Render with:  python -m lessonvideo examples/loops_hi.txt -o loops_hi.mp4
+title: पायथन पाठ 1: लूप
+language: hi
+tts: edge
+character: Ravi | #c8463c | | | | male
+character: Mina | #3c6ec8 | | | | female
+
+Ravi (happy): नमस्ते! मैं रवि हूँ। मेरी एक छोटी सी दुकान है।
+Ravi (worried, others=worried): आज मुझे सौ बिल हाथ से जोड़ने हैं। हे भगवान!
+@points समस्या | सौ बिल जोड़ने हैं | हाथ से जोड़ना धीमा है | गलतियाँ आसानी से होती हैं
+Mina (happy): पायथन से क्यों नहीं पूछते? वह तुम्हारा काम बार बार दोहरा सकता है।
+@flow लूप कैसे चलता है | शुरू | अगला बिल लो | कुल में जोड़ो | और बिल हैं? | कुल दिखाओ
+Mina (happy): इसे लूप कहते हैं। देखो।
+@code run पायथन लूप
+bills = [120, 250, 80, 400]
+total = 0
+for bill in bills:
+    total = total + bill
+print(total)
+@end
+Mina (happy): हर बिल को कुल में जोड़ो। पायथन यह एक सेकंड में कर देता है।
+@table sales.csv highlight=amount आज की बिक्री
+Ravi (surprised): क्या यह असली डेटा पर भी चलता है?
+@chart sales.csv day amount bar रोज़ की बिक्री
+Mina (happy): हाँ, और चार्ट से पैटर्न एक नज़र में दिख जाता है।
+@points सारांश | लूप कदम दोहराता है | for item in list: | समय बचता है, गलती नहीं होती
+Mina (happy): सारांश। लूप कदम दोहराता है। इससे समय बचता है, और यह कभी थकता नहीं।

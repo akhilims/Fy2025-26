@@ -1,0 +1,26 @@
+# Python Lesson 1: Loops. Render with:  python -m lessonvideo examples/loops.txt -o loops.mp4
+title: Python Lesson 1: Loops
+tts: edge
+character: Ravi | #c8463c | en-IN-PrabhatNeural | en-us+m3 | 40
+character: Mina | #3c6ec8 | en-IN-NeerjaNeural | en-us+f3 | 70
+
+Ravi (happy): Hi! I am Ravi. I run a small shop.
+Ravi (worried, others=worried): Today I must add one hundred bills by hand. Oh no!
+@points Problem | 100 bills to add | Doing it by hand is slow | Mistakes are easy
+Mina (happy): Why not ask Python? It can repeat work for you.
+@flow How a loop works | Start | Take next bill | Add to total | More bills? | Show total
+Mina (happy): This idea is called a loop. Watch.
+@code run Python loop
+bills = [120, 250, 80, 400]
+total = 0
+for bill in bills:
+    total = total + bill
+print(total)
+@end
+Mina (happy): For each bill, add it to the total. Python does it in one second.
+@table sales.csv highlight=amount Today's sales
+Ravi (surprised): It works on real data too?
+@chart sales.csv day amount bar Sales per day
+Mina (happy): Yes, and a chart shows the pattern at a glance.
+@points Recap | A loop repeats steps | for item in list: | Saves time, no mistakes
+Mina (happy): Recap. A loop repeats steps. It saves time, and it never gets tired.

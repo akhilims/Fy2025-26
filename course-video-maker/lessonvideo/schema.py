@@ -1,0 +1,193 @@
+"""Lesson file loading and validation."""
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field, replace
+from typing import Any, Dict, List, Optional, Tuple
+
+MOODS = {"neutral", "happy", "worried", "surprised"}
+BOARD_TYPES = {"points", "code", "table", "chart", "flow"}
+TTS_BACKENDS = {"edge", "gtts", "espeak"}
+ORIENTATIONS = {"landscape": (960, 540), "portrait": (540, 960)}
+
+# Default voices when a character does not name one: (edge-tts voice, espeak voice) per language and gender.
+LANGUAGES = {
+    "en": {"male": ("en-IN-PrabhatNeural", "en-us"), "female": ("en-IN-NeerjaNeural", "en-us")},
+    "hi": {"male": ("hi-IN-MadhurNeural", "hi"), "female": ("hi-IN-SwaraNeural", "hi")},
+    "bn": {"male": ("bn-IN-BashkarNeural", "bn"), "female": ("bn-IN-TanishaaNeural", "bn")},
+}
+MAX_CHARACTERS = 6
+
+
+class LessonError(ValueError):
+    """Raised when a lesson file is invalid."""
+
+
+@dataclass
+class Character:
+    name: str
+    color: Tuple[int, int, int]
+    voice: Optional[str] = None           # edge-tts voice name; None = default for the language and gender
+    espeak_voice: Optional[str] = None    # espeak-ng voice; None = default for the language and gender
+    pitch: Optional[int] = None           # espeak pitch, 0-99; None = by gender
+    gender: str = "male"                  # "male" or "female", picks the default voice
+
+
+@dataclass
+class Scene:
+    speaker: str
+    text: str
+    mood: str = "neutral"
+    reaction: str = "neutral"             # how the other characters look
+    board: Optional[Dict[str, Any]] = None
+    pause: float = 0.5                    # silence after the line, seconds
+
+
+@dataclass
+class Lesson:
+    title: str
+    characters: List[Character]
+    scenes: List[Scene]
+    fps: int = 24
+    width: int = 960
+    height: int = 540
+    tts: str = "edge"
+    language: str = "en"                  # used by gTTS
+    base_dir: str = "."
+    names: List[str] = field(default_factory=list)
+
+    def resolved(self, character: Character) -> Character:
+        """A copy of the character with every voice setting filled in for this lesson's language."""
+        edge, espeak = LANGUAGES[self.language][character.gender]
+        female = character.gender == "female"
+        return replace(
+            character,
+            voice=character.voice or edge,
+            espeak_voice=character.espeak_voice or f"{espeak}+{'f3' if female else 'm3'}",
+            pitch=character.pitch if character.pitch is not None else (70 if female else 40),
+        )
+
+    @property
+    def portrait(self) -> bool:
+        return self.height > self.width
+
+    def set_orientation(self, orientation: str) -> None:
+        """Switch between landscape and portrait, keeping the same pixel count."""
+        if orientation not in ORIENTATIONS:
+            raise LessonError(f"orientation must be one of {sorted(ORIENTATIONS)}, got {orientation!r}")
+        long_side, short_side = max(self.width, self.height), min(self.width, self.height)
+        self.width, self.height = (short_side, long_side) if orientation == "portrait" else (long_side, short_side)
+
+
+def _color(value: Any, who: str) -> Tuple[int, int, int]:
+    if isinstance(value, str) and len(value) == 7 and value.startswith("#"):
+        try:
+            return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))  # type: ignore[return-value]
+        except ValueError:
+            pass
+    raise LessonError(f"{who}: color must look like '#c8463c', got {value!r}")
+
+
+def _check_board(board: Any, where: str) -> Dict[str, Any]:
+    if not isinstance(board, dict) or board.get("type") not in BOARD_TYPES:
+        raise LessonError(f"{where}: board.type must be one of {sorted(BOARD_TYPES)}")
+    kind = board["type"]
+    required = {
+        "points": ["items"],
+        "code": ["code"],
+        "table": ["file"],
+        "chart": ["file", "x", "y"],
+        "flow": ["steps"],
+    }[kind]
+    for key in required:
+        if key not in board:
+            raise LessonError(f"{where}: {kind} board needs '{key}'")
+    if kind in ("points", "flow") and not (isinstance(board[required[0]], list) and board[required[0]]):
+        raise LessonError(f"{where}: '{required[0]}' must be a non-empty list")
+    return board
+
+
+def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
+    if not isinstance(data, dict):
+        raise LessonError("lesson file must contain a JSON object")
+    raw_chars = data.get("characters")
+    if not isinstance(raw_chars, list) or not raw_chars:
+        raise LessonError("'characters' must be a non-empty list")
+    if len(raw_chars) > MAX_CHARACTERS:
+        raise LessonError(f"at most {MAX_CHARACTERS} characters are supported, got {len(raw_chars)}")
+
+    characters: List[Character] = []
+    for i, c in enumerate(raw_chars):
+        if not isinstance(c, dict) or not c.get("name"):
+            raise LessonError(f"characters[{i}] needs a 'name'")
+        name = str(c["name"])
+        if any(x.name == name for x in characters):
+            raise LessonError(f"duplicate character name {name!r}")
+        gender = c.get("gender", "male" if i % 2 == 0 else "female")
+        if gender not in ("male", "female"):
+            raise LessonError(f"character {name}: gender must be 'male' or 'female', got {gender!r}")
+        characters.append(Character(
+            name=name,
+            color=_color(c.get("color", "#3c6ec8"), f"character {name}"),
+            voice=c.get("voice"),
+            espeak_voice=c.get("espeak_voice"),
+            pitch=int(c["pitch"]) if c.get("pitch") is not None else None,
+            gender=gender,
+        ))
+    names = [c.name for c in characters]
+
+    raw_scenes = data.get("scenes")
+    if not isinstance(raw_scenes, list) or not raw_scenes:
+        raise LessonError("'scenes' must be a non-empty list")
+    scenes: List[Scene] = []
+    for i, s in enumerate(raw_scenes):
+        where = f"scenes[{i}]"
+        if not isinstance(s, dict):
+            raise LessonError(f"{where} must be an object")
+        if s.get("speaker") not in names:
+            raise LessonError(f"{where}: speaker {s.get('speaker')!r} is not a defined character")
+        if not str(s.get("text", "")).strip():
+            raise LessonError(f"{where}: 'text' is empty")
+        mood, reaction = s.get("mood", "neutral"), s.get("reaction", "neutral")
+        for label, m in (("mood", mood), ("reaction", reaction)):
+            if m not in MOODS:
+                raise LessonError(f"{where}: {label} {m!r} must be one of {sorted(MOODS)}")
+        board = _check_board(s["board"], where) if s.get("board") else None
+        pause = float(s.get("pause", 0.5))
+        if pause < 0:
+            raise LessonError(f"{where}: pause cannot be negative")
+        scenes.append(Scene(s["speaker"], str(s["text"]).strip(), mood, reaction, board, pause))
+
+    language = str(data.get("language", "en"))
+    if language not in LANGUAGES:
+        raise LessonError(f"language must be one of {sorted(LANGUAGES)}, got {language!r}")
+    tts = data.get("tts", "edge")
+    if tts not in TTS_BACKENDS:
+        raise LessonError(f"tts must be one of {sorted(TTS_BACKENDS)}, got {tts!r}")
+    orientation = data.get("orientation", "landscape")
+    if orientation not in ORIENTATIONS:
+        raise LessonError(f"orientation must be one of {sorted(ORIENTATIONS)}, got {orientation!r}")
+    try:
+        fps = int(data.get("fps", 24))
+        size = data.get("size", list(ORIENTATIONS[orientation]))
+        size = [int(v) for v in size]
+    except (TypeError, ValueError):
+        raise LessonError("fps must be a number and size must be [width, height]")
+    if fps < 1 or fps > 60 or len(size) != 2 or min(size) < 200:
+        raise LessonError("fps must be 1-60 and size must be [width, height], at least 200 each")
+
+    return Lesson(
+        title=str(data.get("title", "Lesson")), characters=characters, scenes=scenes,
+        fps=fps, width=int(size[0]), height=int(size[1]), tts=tts,
+        language=language, base_dir=base_dir, names=names,
+    )
+
+
+def load_lesson(path: str) -> Lesson:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except json.JSONDecodeError as exc:
+        raise LessonError(f"{path} is not valid JSON: {exc}") from exc
+    return parse_lesson(data, base_dir=os.path.dirname(os.path.abspath(path)))
