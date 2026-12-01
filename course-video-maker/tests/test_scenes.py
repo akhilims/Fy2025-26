@@ -120,8 +120,8 @@ def test_sfx_lines_get_the_sound_at_the_start_of_their_scene(tmp_path):
     assert [data[i] for i in range(0, 4000, 500)] == [audio.read_wav(str(tmp_path / "line000.wav"))[i] for i in range(0, 4000, 500)]
 
 
-def scene_frame(extra, frame=0, size=(270, 480)):
-    data = {"orientation": "portrait", "size": list(size),
+def scene_frame(extra, frame=0, size=(270, 480), subtitles="bubble"):
+    data = {"orientation": "portrait", "size": list(size), "subtitles": subtitles,
             "characters": [{"name": "A", "color": "#c80000"}, {"name": "B", "color": "#0000c8"}],
             "scenes": [dict({"speaker": "A", "text": "hello there"}, **extra)]}
     lesson = parse_lesson(data)
@@ -147,7 +147,7 @@ def test_camera_changes_the_frame_over_time():
 
 
 def test_scene_mode_keeps_captions_off_the_overlays():
-    lesson, im = scene_frame({"set": "classroom", "headline": {"text": "Hi", "emoji": ["grin"]}}, frame=30, size=(540, 960))
+    lesson, im = scene_frame({"set": "classroom", "headline": {"text": "Hi", "emoji": ["grin"]}}, frame=30, size=(540, 960), subtitles="caption")
     yellow = [y for y in range(960) for x in range(0, 540, 4) if im.getpixel((x, y)) == (255, 214, 0)]
     assert yellow and min(yellow) > 960 * 0.2                                    # caption words start below the headline
 
