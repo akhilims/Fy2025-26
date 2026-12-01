@@ -80,7 +80,7 @@ def test_script_directives_and_persistence():
             "A: one\nB: two\n@clear\nA: three\n@scene forest\n@crowd 0\n@camera still\nB: four\n")
     s = parse_script(text).scenes
     assert (s[0].set_name, s[0].crowd, s[0].camera, s[0].sfx) == ("classroom", 5, "zoomin", "pop")
-    assert s[0].headline == {"text": "Big news", "emoji": ["grin", "wow"]} and s[0].label == {"text": "Wait", "emoji": ["laugh"]}
+    assert s[0].headline == {"text": "Big news", "emoji": ["grin", "wow"], "color": "white"} and s[0].label == {"text": "Wait", "emoji": ["laugh"], "color": "white"}
     assert s[1].sfx is None and s[1].headline is not None and s[1].set_name == "classroom"          # sfx plays once
     assert s[2].headline is None and s[2].label is None and s[2].crowd == 5 and s[2].set_name == "classroom"
     assert (s[3].set_name, s[3].crowd, s[3].camera) == ("forest", 0, "still")

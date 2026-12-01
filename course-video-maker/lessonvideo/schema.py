@@ -14,7 +14,14 @@ HAIR_STYLES = {"none", "short", "long", "bun", "ponytail"}
 SUBTITLES = {"bubble", "caption", "both", "off"}
 STAGES = {"both", "speaker"}
 COLOR_MODES = {"fixed", "random"}
-SETS = ("classroom", "forest", "street")
+SETS = ("classroom", "forest", "street", "classroom_toon")
+STYLES = ("classic", "toon")
+KINDS = ("boy", "girl", "teacher", "uncle", "kid")
+PROP_NAMES = ("bag", "book")
+HEADLINE_COLORS = {"white": ((255, 255, 255), (15, 15, 15)), "green": ((112, 182, 72), (15, 15, 15)),
+                   "yellow": ((250, 212, 52), (15, 15, 15)), "orange": ((246, 150, 40), (15, 15, 15)),
+                   "pink": ((242, 120, 175), (15, 15, 15)), "red": ((222, 62, 58), (255, 255, 255)),
+                   "blue": ((60, 140, 230), (255, 255, 255)), "black": ((18, 18, 20), (255, 255, 255))}
 EMOJIS = ("grin", "wink", "sweat", "laugh", "wow", "sad", "cool", "love")
 CAMERAS = ("still", "zoomin", "zoomout")
 SFX_NAMES = ("ding", "pop", "whoosh", "boing")
@@ -43,6 +50,7 @@ class Character:
     gender: str = "male"                  # "male" or "female", picks the default voice
     hair: Optional[str] = None            # none/short/long/bun/ponytail; None = by gender
     hair_color: Optional[Tuple[int, int, int]] = None
+    kind: Optional[str] = None            # toon look only: boy, girl, teacher, uncle or kid (default by gender)
     rate: Optional[str] = None            # edge-tts speaking speed such as "-10%" (slower) or "+10%"
     skin: Optional[Tuple[int, int, int]] = None   # skin colour such as #e2b48c
     sprite: Optional[str] = None          # folder of your own artwork (see README); replaces the drawn character
@@ -62,6 +70,8 @@ class Scene:
     label: Optional[dict] = None          # box near the bottom
     camera: str = "still"                 # still, zoomin or zoomout
     sfx: Optional[str] = None             # sound effect at the start of the line
+    card: Optional[dict] = None           # big white card in the middle: {"text": ...}
+    props: tuple = ()                     # school bags and books on the floor (toon look)
 
 
 @dataclass
@@ -78,6 +88,7 @@ class Lesson:
     colors: str = "fixed"                 # fixed = colours as written; random = new look each video
     seed: Optional[int] = None            # fix the random look so a re-render matches
     look: Optional[object] = None         # set while rendering (see theme.py)
+    style: str = "classic"                # classic = shaded characters; toon = thick outlines, googly eyes, full body
     stage: str = "both"                   # both = everyone stays on screen; speaker = only who is talking
     base_dir: str = "."
     names: List[str] = field(default_factory=list)
@@ -170,6 +181,9 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
         rate = c.get("rate")
         if rate is not None and not re.fullmatch(r"[+-]\d{1,3}%", str(rate)):
             raise LessonError(f"character {name}: rate must look like '-10%' or '+15%', got {rate!r}")
+        kind = c.get("kind")
+        if kind is not None and kind not in KINDS:
+            raise LessonError(f"character {name}: kind must be one of {list(KINDS)}, got {kind!r}")
         characters.append(Character(
             name=name,
             color=_color(c.get("color", "#3c6ec8"), f"character {name}"),
@@ -178,6 +192,7 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
             pitch=int(c["pitch"]) if c.get("pitch") is not None else None,
             gender=gender,
             hair=hair,
+            kind=kind,
             hair_color=_color(c["hair_color"], f"character {name} hair_color") if c.get("hair_color") else None,
             skin=_color(c["skin"], f"character {name} skin") if c.get("skin") else None,
             sprite=c.get("sprite"),
@@ -229,11 +244,22 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
                 raise LessonError(f"{where}: {key} needs text")
             emoji = list(box.get("emoji", []))
             bad = [e for e in emoji if e not in EMOJIS]
-            if bad or len(emoji) > 4:
-                raise LessonError(f"{where}: {key} emoji must be up to 4 of {list(EMOJIS)}, got {emoji}")
-            boxes[key] = {"text": str(box["text"]).strip(), "emoji": emoji}
+            if bad or len(emoji) > 8:
+                raise LessonError(f"{where}: {key} emoji must be up to 8 of {list(EMOJIS)}, got {emoji}")
+            colour = box.get("color", "white")
+            if colour not in HEADLINE_COLORS:
+                raise LessonError(f"{where}: {key} color must be one of {sorted(HEADLINE_COLORS)}, got {colour!r}")
+            boxes[key] = {"text": str(box["text"]).strip(), "emoji": emoji, "color": colour}
+        card = s.get("card")
+        if card is not None and (not isinstance(card, dict) or not str(card.get("text", "")).strip()):
+            raise LessonError(f"{where}: card needs text")
+        props = tuple(s.get("props", ()))
+        bad_props = [p for p in props if p not in PROP_NAMES]
+        if bad_props or len(props) > 8:
+            raise LessonError(f"{where}: props must be up to 8 of {list(PROP_NAMES)}, got {list(props)}")
         scenes.append(Scene(s["speaker"], str(s["text"]).strip(), mood, reaction, board, pause, set_name, crowd,
-                            boxes.get("headline"), boxes.get("label"), camera, sfx))
+                            boxes.get("headline"), boxes.get("label"), camera, sfx,
+                            {"text": str(card["text"]).strip()} if card else None, props))
 
     language = str(data.get("language", "en"))
     if language not in LANGUAGES:
@@ -248,6 +274,9 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
         seed = int(data["seed"]) if data.get("seed") is not None else None
     except (TypeError, ValueError):
         raise LessonError(f"seed must be a whole number, got {data.get('seed')!r}")
+    style = data.get("style", "classic")
+    if style not in STYLES:
+        raise LessonError(f"style must be one of {list(STYLES)}, got {style!r}")
     stage = data.get("stage", "both")
     if stage not in STAGES:
         raise LessonError(f"stage must be one of {sorted(STAGES)}, got {stage!r}")
@@ -270,7 +299,7 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
     return Lesson(
         title=str(data.get("title", "Lesson")), characters=characters, scenes=scenes,
         fps=fps, width=int(size[0]), height=int(size[1]), tts=tts,
-        language=language, subtitles=subtitles, colors=colors, seed=seed, stage=stage, base_dir=base_dir, names=names,
+        language=language, subtitles=subtitles, colors=colors, seed=seed, style=style, stage=stage, base_dir=base_dir, names=names,
     )
 
 

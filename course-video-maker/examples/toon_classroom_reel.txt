@@ -1,0 +1,31 @@
+# Toon look demo: thick outlines, googly eyes, full-body characters, coloured headline, big card, school bags. Render:
+#   python -m lessonvideo examples/toon_classroom_reel.txt --hd -o toon.mp4
+# Character line: name | colour | voice | espeak | pitch | gender | hair | hair colour | sprite | rate | skin | kind
+# kind: boy, girl, teacher, uncle, kid.   @headline text | emoji*count | colour   @card big text   @props bag bag book
+title: Toon classroom
+orientation: portrait
+subtitles: caption
+style: toon
+colors: random
+stage: both
+language: en
+tts: edge
+character: Sir | #3c6ec8 | | | | male | | | | | | uncle
+character: Aman | #c04a8a | | | | male | | | | | | boy
+character: Raju | #2e9e6a | | | | male | | | | | | kid
+
+@scene classroom_toon
+@props bag bag bag
+@headline The naughtiest student in class | laugh*6 | green
+@card Average = ?
+@camera zoomin
+@sfx pop
+Sir (happy, others=worried, pause=0.3): Aman, five students scored ten marks, and one scored a hundred. What is the average?
+@card PIZZA
+@sfx boing
+Aman (happy, others=surprised, pause=0.3): Easy, Sir! The average is... pizza!
+@sfx whoosh
+Sir (surprised, others=worried, pause=0.3): Pizza?! Why pizza?
+@camera zoomout
+@sfx ding
+Raju (happy, others=happy, pause=0.4): Because he is very hungry, Sir!

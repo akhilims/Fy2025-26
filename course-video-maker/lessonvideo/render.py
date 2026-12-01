@@ -14,7 +14,8 @@ from PIL import Image, ImageDraw
 from . import audio
 from .boards import draw_board, font, set_language, set_theme
 from .characters import HAIR_DEFAULT, SKIN, draw_bubble, draw_caption, draw_character, layout
-from .scenes import apply_camera, crowd_layer, draw_headline, draw_label, set_background
+from .scenes import apply_camera, crowd_layer, draw_card, draw_headline, draw_label, set_background
+from .toon import FIG_TOP, ToonSpec, draw_props, draw_toon, toon_spec
 from .sprites import draw_sprite
 from .schema import Lesson
 from .theme import DEFAULT_THEME, pick_look
@@ -112,7 +113,19 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
         centres = [c + (w - area) // 2 for c in centres]
     env = timeline.envelopes[scene_index]
     speaker_x = area // 2 + ((w - area) // 2 if story else 0)
-    head_top = base_y - int(125 * scale)
+    toon = lesson.style == "toon"
+    if toon and in_scene:
+        area, base_y, max_scale = ((w, int(h * 0.82), 1.3 if len(cast) <= 2 else 1.12) if portrait
+                                   else (int(w * 0.62), int(h * 0.84), 0.9))
+        centres, scale = layout(len(cast), area, max_scale)
+        if story:
+            centres = [c + (w - area) // 2 for c in centres]
+        speaker_x = area // 2 + ((w - area) // 2 if story else 0)
+    head_top = base_y - int((FIG_TOP if toon else 125) * scale)
+    if toon and scene.props:
+        draw_props(im, scene.props, seed)
+        d = ImageDraw.Draw(im)
+    speaker_cx = next((cx for c, cx in zip(cast, centres) if c.name == scene.speaker), speaker_x)
     for c, cx in zip(cast, centres):
         is_speaker = c.name == scene.speaker
         mood = scene.mood if is_speaker else scene.reaction
@@ -122,6 +135,12 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
         dy = -int(mouth * 3) if is_speaker else int(round(2 * math.sin(2 * math.pi * 0.7 * t + phase)))
         if c.sprite:
             draw_sprite(im, d, os.path.join(lesson.base_dir, c.sprite), cx, base_y, scale, c.name, mood, mouth)
+        elif toon:
+            kind = c.kind or ("girl" if c.gender == "female" else "boy")
+            clothes = lesson.look.clothes[c.name] if lesson.look else c.color
+            spec = toon_spec(kind, c.skin or SKIN, c.hair_color or HAIR_DEFAULT, clothes)
+            gaze = 0 if is_speaker else (1 if speaker_cx > cx else -1)
+            draw_toon(im, cx, base_y, scale, spec, mood, mouth, blink, gaze, dy)
         else:
             draw_character(im, cx, base_y, scale, c.name, lesson.look.clothes[c.name] if lesson.look else c.color, mood, mouth, lesson.hair_for(c),
                            c.hair_color or HAIR_DEFAULT, c.gender == "female", c.skin or SKIN, blink, dy)
@@ -132,7 +151,9 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
         im.paste(crowd, (0, 0), crowd)
     im = apply_camera(im, scene.camera, t / length)
     if scene.headline:
-        draw_headline(im, scene.headline["text"], scene.headline["emoji"])
+        draw_headline(im, scene.headline["text"], scene.headline["emoji"], scene.headline.get("color", "white"))
+    if scene.card:
+        draw_card(im, scene.card["text"])
     if scene.label:
         draw_label(im, scene.label["text"], scene.label["emoji"])
     d = ImageDraw.Draw(im)
@@ -146,6 +167,8 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
         top, bottom = (int(h * 0.465), head_top - 14) if portrait else (int(h * 0.05), int(h * 0.37) if not story else head_top - 12)
         if in_scene:
             top, bottom = (int(h * 0.235), head_top - 8) if portrait else (int(h * 0.24), head_top - 8)
+        if toon and in_scene:                    # captions go under the characters, the card stays readable
+            top, bottom = (int(h * 0.875), int(h * 0.995)) if portrait else (int(h * 0.87), int(h * 0.99))
         draw_caption(d, scene.text, progress, w, top, bottom, max_size=38 if portrait else 34)
     return im
 

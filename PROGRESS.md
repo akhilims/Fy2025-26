@@ -43,6 +43,10 @@ Nothing has been uploaded to YouTube by Claude. The owner uploads and sets the R
   parts (eyes, mouths) from pictures, crowd figures from pictures. Art must come from an image generator or an artist.
   Do not copy another channel's characters or branding.
 
+- Toon look (`style: toon`, `toon.py`): outlined full-body characters (boy, girl, teacher, uncle, kid), coloured headline box with
+  emoji*N, big `@card`, `@props` (bags, books), toon classroom. Demo `examples/toon_classroom_reel.txt`. Closer to the owner's
+  reference reels than the classic look, but still simpler than hand-drawn art.
+
 ## Next ideas (owner chose the funny, plain-words, ~40 s style)
 Statistics: standard deviation (two cricketers, same average), outliers, probability (coin toss), sample vs population.
 Python: loops (script exists: `loops.txt`), lists, if/else, reading a CSV with pandas.

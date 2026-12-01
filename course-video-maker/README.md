@@ -36,6 +36,24 @@ The look number is printed when the video is made (`Look #48213`). To get the sa
 script, or run with `--seed 48213`. Without `colors: random`, the colours you wrote in the script are used.
 `stage: both` keeps everyone on screen (default); `stage: speaker` shows only who is talking.
 
+### Toon look and scene engine (placeholder art, drawn in code)
+
+`style: toon` draws thick-outlined, flat-colour, full-body characters with big googly eyes. The character line's last field
+`kind` picks the type: `boy girl teacher uncle kid`. Scene commands (they apply to the lines after them, like boards):
+```
+@scene classroom_toon          # or classroom, forest, street
+@props bag bag book            # things on the floor (bag, book); @props none removes them
+@headline Big news | laugh*6 | green     # box on top: text | emoji (name*count) | colour (white green yellow orange pink red blue black)
+@card PIZZA                    # big white card in the middle (the joke's answer)
+@label Wait for the end | laugh          # black label near the bottom
+@crowd 6                       # children seen from behind (classic look)
+@camera zoomin                 # or zoomout, still
+@sfx boing                     # ding, pop, whoosh, boing: plays once at the start of the next line
+@clear                         # removes board, headline, label and card
+```
+Emoji names: grin wink sweat laugh wow sad cool love. Demos: `examples/toon_classroom_reel.txt`, `examples/classroom_story_reel.txt`.
+This art is simple on purpose (a stand-in). Real artwork can replace it later.
+
 ### Your own, more realistic characters (sprites)
 
 Draw or generate PNG pictures with transparent backgrounds and put them in a folder, for example `art/priya/`:

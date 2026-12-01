@@ -13,8 +13,9 @@ from typing import Sequence
 from PIL import Image, ImageDraw
 
 from .boards import font, wrap
-from .schema import CAMERAS, EMOJIS, SETS  # noqa: F401  (re-exported)
+from .schema import CAMERAS, EMOJIS, HEADLINE_COLORS, SETS  # noqa: F401  (re-exported)
 from .theme import CLOTHES, Theme
+from .toon import toon_classroom
 
 SS = 2          # crowd and emoji are drawn 2x bigger then shrunk, for smooth edges
 
@@ -102,7 +103,7 @@ def _street(w, h, theme, rng):
     return im
 
 
-_SETS = {"classroom": _classroom, "forest": _forest, "street": _street}
+_SETS = {"classroom": _classroom, "forest": _forest, "street": _street, "classroom_toon": toon_classroom}
 
 
 @lru_cache(maxsize=32)
@@ -209,8 +210,10 @@ def emoji_image(kind: str, px: int) -> Image.Image:
 
 
 # ---------------------------------------------------------------- overlay boxes and camera
-def draw_headline(im: Image.Image, text: str, emojis: Sequence[str] = ()) -> None:
-    """Emoji row on top and a white rounded box with big black text, in the style of short story videos."""
+def draw_headline(im: Image.Image, text: str, emojis: Sequence[str] = (), color: str = "white") -> None:
+    """A headline box. White: emoji row above the box. Any other colour: one coloured box with the text and the emoji under it."""
+    if color != "white":
+        return _coloured_headline(im, text, emojis, color)
     w, h = im.size
     pad = int(w * 0.04)
     top = int(h * 0.03)
@@ -268,3 +271,56 @@ def apply_camera(im: Image.Image, mode: str, progress: float) -> Image.Image:
     w, h = im.size
     cw, ch = w / z, h / z
     return im.resize((w, h), Image.BICUBIC, box=((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2))
+
+
+def _coloured_headline(im: Image.Image, text: str, emojis: Sequence[str], color: str) -> None:
+    w, h = im.size
+    d = ImageDraw.Draw(im)
+    fill, ink = HEADLINE_COLORS[color]
+    pad = int(w * 0.05)
+    max_w = w - 2 * pad - int(w * 0.07)
+    size = max(18, int(w * 0.09))
+    while True:
+        f = font(size, bold=True)
+        lines = wrap(d, text, f, max_w)
+        if (len(lines) <= 2 and max(d.textlength(l, font=f) for l in lines) <= max_w) or size <= 16:
+            break
+        size -= 2
+    line_h = int(size * 1.25)
+    emoji_px = int(min(w * 0.12, (w - 2 * pad) / max(1, len(emojis)) * 0.92)) if emojis else 0
+    top = int(h * 0.065)
+    box_h = len(lines) * line_h + int(size * 0.5) + (emoji_px + int(size * 0.2) if emojis else 0)
+    d.rounded_rectangle([pad, top, w - pad, top + box_h], radius=int(size * 0.4), fill=fill)
+    y = top + int(size * 0.25)
+    for line in lines:
+        d.text((w // 2, y + line_h // 2), line, font=f, fill=ink, anchor="mm")
+        y += line_h
+    if emojis:
+        gap = int(emoji_px * 0.06)
+        x = (w - (len(emojis) * emoji_px + (len(emojis) - 1) * gap)) // 2
+        for kind in emojis:
+            pic = emoji_image(kind, emoji_px)
+            im.paste(pic, (x, y + int(size * 0.05)), pic)
+            x += emoji_px + gap
+
+
+def draw_card(im: Image.Image, text: str) -> None:
+    """A big white rounded card with huge black text in the middle of the screen, such as the answer of a joke."""
+    w, h = im.size
+    d = ImageDraw.Draw(im)
+    pad = int(w * 0.07)
+    max_w = w - 2 * pad - int(w * 0.08)
+    size = max(24, int(w * 0.14))
+    while True:
+        f = font(size, bold=True)
+        lines = wrap(d, text, f, max_w)
+        if (len(lines) <= 3 and max(d.textlength(l, font=f) for l in lines) <= max_w) or size <= 20:
+            break
+        size -= 2
+    line_h = int(size * 1.2)
+    box_h = len(lines) * line_h + int(size * 0.7)
+    top = int(h * (0.42 if h > w else 0.38)) - box_h // 2
+    d.rounded_rectangle([pad, top, w - pad, top + box_h], radius=int(size * 0.5), fill=(255, 255, 255), outline=(25, 22, 28),
+                        width=max(3, w // 130))
+    for i, line in enumerate(lines):
+        d.text((w // 2, top + int(size * 0.35) + i * line_h + line_h // 2), line, font=f, fill=(15, 15, 15), anchor="mm")

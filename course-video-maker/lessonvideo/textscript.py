@@ -21,8 +21,9 @@ import os
 import re
 from typing import Any, Dict, List, Optional
 
-from .schema import Lesson, LessonError, parse_lesson
+from .schema import EMOJIS, Lesson, LessonError, parse_lesson
 
+_COLOR_WORDS = ("white", "green", "yellow", "orange", "pink", "red", "blue", "black")
 _LINE = re.compile(r"^([^:@()|]+?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$")
 
 
@@ -34,6 +35,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
     data: Dict[str, Any] = {"characters": [], "scenes": []}
     board: Optional[Dict[str, Any]] = None
     cur_set, crowd, headline, label, camera, sfx = None, 0, None, None, "still", None
+    card, props = None, ()
     lines = text.splitlines()
     i = 0
     while i < len(lines):
@@ -47,7 +49,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
             head, _, rest = line[1:].partition(" ")
             rest = rest.strip()
             if head == "clear":
-                board = headline = label = None
+                board = headline = label = card = None
             elif head == "points":
                 parts = _split_bar(rest)
                 if len(parts) < 2:
@@ -110,11 +112,27 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
                 parts = _split_bar(rest)
                 if not parts:
                     raise LessonError(f"{where}: @{head} needs text, like @{head} Wait for the end | laugh")
-                box = {"text": parts[0], "emoji": [e.strip() for e in parts[1].split(",") if e.strip()] if len(parts) > 1 else []}
+                emoji, colour = [], "white"
+                for extra in parts[1:]:
+                    if extra in _COLOR_WORDS:
+                        colour = extra
+                    else:
+                        items = [e.strip() for e in extra.split(",") if e.strip()]
+                        for item in items:
+                            name, _, times = item.partition("*")
+                            if len(items) == 1 and not times and name not in EMOJIS:
+                                raise LessonError(f"{where}: {name!r} is not an emoji ({', '.join(EMOJIS)}) "
+                                                  f"or a color ({', '.join(_COLOR_WORDS)})")
+                            emoji += [name] * (int(times) if times.isdigit() else 1)
+                box = {"text": parts[0], "emoji": emoji, "color": colour}
                 if head == "headline":
                     headline = box
                 else:
                     label = box
+            elif head == "card":
+                card = {"text": rest} if rest else None
+            elif head == "props":
+                props = () if rest in ("", "none") else tuple(rest.replace(",", " ").split())
             elif head == "camera":
                 camera = rest or "still"
             elif head == "sfx":
@@ -122,7 +140,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
             else:
                 raise LessonError(f"{where}: unknown directive @{head}")
             continue
-        m = re.match(r"^(title|tts|language|fps|size|orientation|subtitles|stage|colors|seed)\s*:\s*(.+)$", line)
+        m = re.match(r"^(title|tts|language|fps|size|orientation|subtitles|stage|colors|seed|style)\s*:\s*(.+)$", line)
         if m:
             key, val = m.group(1), m.group(2).strip()
             if key == "size":
@@ -138,7 +156,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
         if line.startswith("character:"):
             parts = [p.strip() for p in line[len("character:"):].split("|")]
             c: Dict[str, Any] = {"name": parts[0]}
-            keys = ["color", "voice", "espeak_voice", "pitch", "gender", "hair", "hair_color", "sprite", "rate", "skin"]
+            keys = ["color", "voice", "espeak_voice", "pitch", "gender", "hair", "hair_color", "sprite", "rate", "skin", "kind"]
             for key, val in zip(keys, parts[1:]):
                 if val:
                     c[key] = int(val) if key == "pitch" else val
@@ -158,11 +176,13 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
                 scene["mood"] = opt
         if board:
             scene["board"] = dict(board)
-        for key, value in (("set", cur_set), ("headline", headline), ("label", label)):
+        for key, value in (("set", cur_set), ("headline", headline), ("label", label), ("card", card)):
             if value:
                 scene[key] = dict(value) if isinstance(value, dict) else value
         if crowd:
             scene["crowd"] = crowd
+        if props:
+            scene["props"] = list(props)
         if camera != "still":
             scene["camera"] = camera
         if sfx:
