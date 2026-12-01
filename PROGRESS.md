@@ -34,6 +34,8 @@ Nothing has been uploaded to YouTube by Claude. The owner uploads and sets the R
   props (PNG), 1..N characters, content panel (table/chart/dashboard/code), camera moves, sound. Not built yet. Anime artwork
   must come from the owner (images with a licence that allows video use); Claude cannot draw anime art.
 
+- `ASSETS_CC0.md` written: CC0-only sources, search words, folder and catalogue layout, and the steps for an agent that explores them.
+
 ## Next ideas (owner chose the funny, plain-words, ~40 s style)
 Statistics: standard deviation (two cricketers, same average), outliers, probability (coin toss), sample vs population.
 Python: loops (script exists: `loops.txt`), lists, if/else, reading a CSV with pandas.

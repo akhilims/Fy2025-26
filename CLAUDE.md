@@ -37,5 +37,9 @@ Full guide for the owner: `GUIDE.md`. What is done and next: `PROGRESS.md`. Tool
   owner's computer. Audio has never been listened to by Claude; only frames and timing were checked.
 - The owner's two chosen voices (run `python -m lessonvideo.voicetest`, then set them as defaults for Aman and Priya).
 
+## Assets
+Backgrounds, props, models and sounds: CC0 only. See `ASSETS_CC0.md` (sources, rules, how an agent explores and records them).
+Keep asset files out of this public repo.
+
 ## Token saving
 Start a new session per lesson. Do not paste long output. Use `--check` before rendering. Keep this file short.
