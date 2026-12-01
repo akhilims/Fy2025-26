@@ -52,6 +52,9 @@ script, or run with `--seed 48213`. Without `colors: random`, the colours you wr
 @clear                         # removes board, headline, label and card
 ```
 Emoji names: grin wink sweat laugh wow sad cool love. Demos: `examples/toon_classroom_reel.txt`, `examples/classroom_story_reel.txt`.
+`@scene jungle_bus` is a moving scene: trees, an elephant, a giraffe and a monkey scroll past, the bus bounces with its wheels
+turning, and the cast of the script rides in the bus windows and talks from there (empty seats get extra passengers).
+Demo: `examples/jungle_bus_reel.txt`. Together with `@headline`, `@card`, `@sfx` and `@camera` it needs no other setup.
 This art is simple on purpose (a stand-in). Real artwork can replace it later.
 
 ### Your own, more realistic characters (sprites)

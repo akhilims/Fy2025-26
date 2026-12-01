@@ -47,6 +47,11 @@ Nothing has been uploaded to YouTube by Claude. The owner uploads and sets the R
   emoji*N, big `@card`, `@props` (bags, books), toon classroom. Demo `examples/toon_classroom_reel.txt`. Closer to the owner's
   reference reels than the classic look, but still simpler than hand-drawn art.
 
+- Moving scene `@scene jungle_bus` (`jungle.py`): parallax scrolling jungle with animals, a bouncing toon bus with turning
+  wheels, the cast talking from the windows. Demo `examples/jungle_bus_reel.txt`. The owner's example of a versatile scene.
+  The tool is NOT tied to one scene: each new scene/prop/character type must be drawn once (or supplied as pictures), then any
+  script can use it. Planned sets: village street, shop, office, home, more props, more character types.
+
 ## Next ideas (owner chose the funny, plain-words, ~40 s style)
 Statistics: standard deviation (two cricketers, same average), outliers, probability (coin toss), sample vs population.
 Python: loops (script exists: `loops.txt`), lists, if/else, reading a CSV with pandas.

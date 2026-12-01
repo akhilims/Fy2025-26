@@ -1,0 +1,24 @@
+# Moving jungle bus: scrolling trees with an elephant, a giraffe and a monkey, a bouncing bus with the cast in its windows. Render:
+#   python -m lessonvideo examples/jungle_bus_reel.txt --hd -o jungle.mp4
+title: Jungle bus
+orientation: portrait
+subtitles: caption
+style: toon
+colors: random
+stage: both
+language: en
+tts: edge
+character: Aman | #c04a8a | | | | male | | | | | | boy
+character: Priya | #3c6ec8 | | | | female | | | | | | girl
+
+@scene jungle_bus
+@headline Safari bus Python lesson | wow*3 | orange
+@sfx whoosh
+Aman (surprised, others=happy, pause=0.3): Priya, look, an elephant! Let me count the animals by hand. One elephant!
+Priya (happy, others=surprised, pause=0.3): Aman, this jungle has a hundred animals. Your fingers will run out!
+@card FOR animal IN animals
+@sfx ding
+Priya (happy, others=happy, pause=0.3): Use a loop! Python counts every animal for you, even the shy ones.
+@sfx boing
+Aman (happy, others=surprised, pause=0.4): Even the monkey who stole my banana?
+Priya (happy, others=happy, pause=0.4): Especially that monkey!

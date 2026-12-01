@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 from .boards import font, wrap
 from .schema import CAMERAS, EMOJIS, HEADLINE_COLORS, SETS  # noqa: F401  (re-exported)
 from .theme import CLOTHES, Theme
+from .jungle import jungle_layers
 from .toon import toon_classroom
 
 SS = 2          # crowd and emoji are drawn 2x bigger then shrunk, for smooth edges
@@ -103,7 +104,8 @@ def _street(w, h, theme, rng):
     return im
 
 
-_SETS = {"classroom": _classroom, "forest": _forest, "street": _street, "classroom_toon": toon_classroom}
+_SETS = {"classroom": _classroom, "forest": _forest, "street": _street, "classroom_toon": toon_classroom,
+         "jungle_bus": lambda w, h, theme, rng: jungle_layers(w, h, 0)[0].copy()}
 
 
 @lru_cache(maxsize=32)

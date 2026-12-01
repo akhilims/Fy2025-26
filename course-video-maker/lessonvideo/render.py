@@ -15,6 +15,7 @@ from . import audio
 from .boards import draw_board, font, set_language, set_theme
 from .characters import HAIR_DEFAULT, SKIN, draw_bubble, draw_caption, draw_character, layout
 from .scenes import apply_camera, crowd_layer, draw_card, draw_headline, draw_label, set_background
+from .jungle import MAX_WINDOWS, draw_bus_scene
 from .toon import FIG_TOP, ToonSpec, draw_props, draw_toon, toon_spec
 from .sprites import draw_sprite
 from .schema import Lesson
@@ -114,6 +115,8 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
     env = timeline.envelopes[scene_index]
     speaker_x = area // 2 + ((w - area) // 2 if story else 0)
     toon = lesson.style == "toon"
+    bus_scene = scene.set_name == "jungle_bus"
+    riders = []
     if toon and in_scene:
         area, base_y, max_scale = ((w, int(h * 0.82), 1.3 if len(cast) <= 2 else 1.12) if portrait
                                    else (int(w * 0.62), int(h * 0.84), 0.9))
@@ -133,6 +136,13 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
         phase = sum(map(ord, c.name)) % 7
         blink = (frame + phase * lesson.fps // 3) % (3 * lesson.fps) < max(1, lesson.fps // 8)
         dy = -int(mouth * 3) if is_speaker else int(round(2 * math.sin(2 * math.pi * 0.7 * t + phase)))
+        if bus_scene:                                        # the cast sits in the bus windows (drawn after the loop)
+            kind = c.kind or ("girl" if c.gender == "female" else "boy")
+            clothes = lesson.look.clothes[c.name] if lesson.look else c.color
+            gaze = 0 if is_speaker else (1 if speaker_cx > cx else -1)
+            if len(riders) < MAX_WINDOWS:
+                riders.append((toon_spec(kind, c.skin or SKIN, c.hair_color or HAIR_DEFAULT, clothes), mood, mouth, blink, gaze))
+            continue
         if c.sprite:
             draw_sprite(im, d, os.path.join(lesson.base_dir, c.sprite), cx, base_y, scale, c.name, mood, mouth)
         elif toon:
@@ -146,7 +156,15 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
                            c.hair_color or HAIR_DEFAULT, c.gender == "female", c.skin or SKIN, blink, dy)
         if is_speaker:
             speaker_x = cx
-    if scene.crowd:
+    if bus_scene:
+        rng = random.Random(f"riders-{seed}")
+        while len(riders) < 3:                               # empty seats get a few extra passengers
+            kind = rng.choice(("boy", "girl", "kid"))
+            riders.append((toon_spec(kind, rng.choice(((226, 180, 140), (205, 150, 110), (240, 200, 165))), HAIR_DEFAULT,
+                                     rng.choice(((60, 110, 200), (46, 160, 120), (235, 200, 60)))), "neutral", 0.0, False, 0))
+        im = draw_bus_scene(w, h, t, seed, riders)
+        d = ImageDraw.Draw(im)
+    if scene.crowd and not bus_scene:
         crowd = crowd_layer(scene.crowd, w, h, seed)
         im.paste(crowd, (0, 0), crowd)
     im = apply_camera(im, scene.camera, t / length)
@@ -167,7 +185,7 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
         top, bottom = (int(h * 0.465), head_top - 14) if portrait else (int(h * 0.05), int(h * 0.37) if not story else head_top - 12)
         if in_scene:
             top, bottom = (int(h * 0.235), head_top - 8) if portrait else (int(h * 0.24), head_top - 8)
-        if toon and in_scene:                    # captions go under the characters, the card stays readable
+        if (toon or bus_scene) and in_scene:     # captions go under the characters, the card stays readable
             top, bottom = (int(h * 0.875), int(h * 0.995)) if portrait else (int(h * 0.87), int(h * 0.99))
         draw_caption(d, scene.text, progress, w, top, bottom, max_size=38 if portrait else 34)
     return im
