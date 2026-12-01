@@ -61,6 +61,13 @@ def check_lesson(lesson: Lesson) -> Tuple[List[str], Dict[str, float]]:
             if r.returncode != 0:
                 last = (r.stderr.strip().splitlines() or ["unknown error"])[-1]
                 problems.append(f"scene {i}: the code fails when run: {last}")
+    reported = set()
+    for i, scene in enumerate(lesson.scenes, 1):                  # pictures used as layers or items must exist
+        for spec in tuple(scene.layers) + tuple(scene.items):
+            path = os.path.join(lesson.base_dir, spec["file"])
+            if spec["file"] not in reported and not os.path.exists(path):
+                reported.add(spec["file"])
+                problems.append(f"scene {i}: picture {spec['file']} not found")
     words = sum(len(s.text.split()) for s in lesson.scenes)
     seconds = words / WORDS_PER_SECOND + sum(s.pause for s in lesson.scenes)
     return problems, {"scenes": len(lesson.scenes), "words": words, "seconds": round(seconds)}

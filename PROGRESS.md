@@ -52,6 +52,12 @@ Nothing has been uploaded to YouTube by Claude. The owner uploads and sets the R
   The tool is NOT tied to one scene: each new scene/prop/character type must be drawn once (or supplied as pictures), then any
   script can use it. Planned sets: village street, shop, office, home, more props, more character types.
 
+- GENERAL scene engine (`scenegraph.py`): `@layer` (tiled, scrolling picture) and `@item` (placed picture with bob, drift, spin,
+  shake, pulse; z=back/front). Any PNG works, so a new scenario needs pictures and script lines, not new Python.
+  Demo: `examples/train_desert_reel.txt` + `examples/assets/` (made by `examples/make_demo_assets.py`). The classroom and jungle
+  bus are still special hand-coded scenes; they could be rebuilt from pictures. Still to do: asset catalogue + planner prompt
+  (an AI turns a plain prompt into these lines using only catalogue pictures), and getting pictures (CC0 packs, SVG, image generator).
+
 ## Next ideas (owner chose the funny, plain-words, ~40 s style)
 Statistics: standard deviation (two cricketers, same average), outliers, probability (coin toss), sample vs population.
 Python: loops (script exists: `loops.txt`), lists, if/else, reading a CSV with pandas.

@@ -16,6 +16,7 @@ from .boards import draw_board, font, set_language, set_theme
 from .characters import HAIR_DEFAULT, SKIN, draw_bubble, draw_caption, draw_character, layout
 from .scenes import apply_camera, crowd_layer, draw_card, draw_headline, draw_label, set_background
 from .jungle import MAX_WINDOWS, draw_bus_scene
+from .scenegraph import draw_graph
 from .toon import FIG_TOP, ToonSpec, draw_props, draw_toon, toon_spec
 from .sprites import draw_sprite
 from .schema import Lesson
@@ -125,6 +126,9 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
             centres = [c + (w - area) // 2 for c in centres]
         speaker_x = area // 2 + ((w - area) // 2 if story else 0)
     head_top = base_y - int((FIG_TOP if toon else 125) * scale)
+    if scene.layers or scene.items:
+        draw_graph(im, scene.layers, scene.items, lesson.base_dir, t, "back")
+        d = ImageDraw.Draw(im)
     if toon and scene.props:
         draw_props(im, scene.props, seed)
         d = ImageDraw.Draw(im)
@@ -164,6 +168,8 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
                                      rng.choice(((60, 110, 200), (46, 160, 120), (235, 200, 60)))), "neutral", 0.0, False, 0))
         im = draw_bus_scene(w, h, t, seed, riders)
         d = ImageDraw.Draw(im)
+    if scene.layers or scene.items:
+        draw_graph(im, scene.layers, scene.items, lesson.base_dir, t, "front")
     if scene.crowd and not bus_scene:
         crowd = crowd_layer(scene.crowd, w, h, seed)
         im.paste(crowd, (0, 0), crowd)

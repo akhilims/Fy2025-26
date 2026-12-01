@@ -5,6 +5,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field, replace
+from .scenegraph import ITEM_KEYS, LAYER_KEYS
 from typing import Any, Dict, List, Optional, Tuple
 
 MOODS = {"neutral", "happy", "worried", "surprised"}
@@ -72,6 +73,8 @@ class Scene:
     sfx: Optional[str] = None             # sound effect at the start of the line
     card: Optional[dict] = None           # big white card in the middle: {"text": ...}
     props: tuple = ()                     # school bags and books on the floor (toon look)
+    layers: tuple = ()                    # scrolling pictures (see scenegraph.py)
+    items: tuple = ()                     # moving pictures (see scenegraph.py)
 
 
 @dataclass
@@ -109,7 +112,7 @@ class Lesson:
 
     @property
     def has_scene(self) -> bool:
-        return any(s.set_name for s in self.scenes)
+        return any(s.set_name or s.layers or s.items for s in self.scenes)
 
     @property
     def has_boards(self) -> bool:
@@ -250,6 +253,16 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
             if colour not in HEADLINE_COLORS:
                 raise LessonError(f"{where}: {key} color must be one of {sorted(HEADLINE_COLORS)}, got {colour!r}")
             boxes[key] = {"text": str(box["text"]).strip(), "emoji": emoji, "color": colour}
+        graph = {}
+        for key, allowed in (("layers", LAYER_KEYS), ("items", ITEM_KEYS)):
+            specs = list(s.get(key, ()))
+            for spec in specs:
+                if not isinstance(spec, dict) or not spec.get("file"):
+                    raise LessonError(f"{where}: every entry of {key} needs a 'file'")
+                bad = set(spec) - allowed - {"file"}
+                if bad:
+                    raise LessonError(f"{where}: unknown {key} option {sorted(bad)}")
+            graph[key] = tuple(specs)
         card = s.get("card")
         if card is not None and (not isinstance(card, dict) or not str(card.get("text", "")).strip()):
             raise LessonError(f"{where}: card needs text")
@@ -259,7 +272,7 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
             raise LessonError(f"{where}: props must be up to 8 of {list(PROP_NAMES)}, got {list(props)}")
         scenes.append(Scene(s["speaker"], str(s["text"]).strip(), mood, reaction, board, pause, set_name, crowd,
                             boxes.get("headline"), boxes.get("label"), camera, sfx,
-                            {"text": str(card["text"]).strip()} if card else None, props))
+                            {"text": str(card["text"]).strip()} if card else None, props, graph["layers"], graph["items"]))
 
     language = str(data.get("language", "en"))
     if language not in LANGUAGES:

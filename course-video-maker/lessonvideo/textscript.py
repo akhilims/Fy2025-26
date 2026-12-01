@@ -21,6 +21,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional
 
+from .scenegraph import parse_options
 from .schema import EMOJIS, Lesson, LessonError, parse_lesson
 
 _COLOR_WORDS = ("white", "green", "yellow", "orange", "pink", "red", "blue", "black")
@@ -36,6 +37,8 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
     board: Optional[Dict[str, Any]] = None
     cur_set, crowd, headline, label, camera, sfx = None, 0, None, None, "still", None
     card, props = None, ()
+    layers: List[Dict[str, Any]] = []
+    items: List[Dict[str, Any]] = []
     lines = text.splitlines()
     i = 0
     while i < len(lines):
@@ -117,10 +120,10 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
                     if extra in _COLOR_WORDS:
                         colour = extra
                     else:
-                        items = [e.strip() for e in extra.split(",") if e.strip()]
-                        for item in items:
+                        emoji_items = [e.strip() for e in extra.split(",") if e.strip()]
+                        for item in emoji_items:
                             name, _, times = item.partition("*")
-                            if len(items) == 1 and not times and name not in EMOJIS:
+                            if len(emoji_items) == 1 and not times and name not in EMOJIS:
                                 raise LessonError(f"{where}: {name!r} is not an emoji ({', '.join(EMOJIS)}) "
                                                   f"or a color ({', '.join(_COLOR_WORDS)})")
                             emoji += [name] * (int(times) if times.isdigit() else 1)
@@ -133,6 +136,18 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
                 card = {"text": rest} if rest else None
             elif head == "props":
                 props = () if rest in ("", "none") else tuple(rest.replace(",", " ").split())
+            elif head in ("layer", "item"):
+                words = rest.split()
+                target = layers if head == "layer" else items
+                if not words:
+                    raise LessonError(f"{where}: @{head} needs a picture file, like @{head} dunes.png speed=40")
+                if words[0] == "none":
+                    target.clear()
+                else:
+                    try:
+                        target.append({"file": words[0], **parse_options(head, words[1:])})
+                    except ValueError as exc:
+                        raise LessonError(f"{where}: {exc}")
             elif head == "camera":
                 camera = rest or "still"
             elif head == "sfx":
@@ -179,6 +194,10 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
         for key, value in (("set", cur_set), ("headline", headline), ("label", label), ("card", card)):
             if value:
                 scene[key] = dict(value) if isinstance(value, dict) else value
+        if layers:
+            scene["layers"] = [dict(x) for x in layers]
+        if items:
+            scene["items"] = [dict(x) for x in items]
         if crowd:
             scene["crowd"] = crowd
         if props:

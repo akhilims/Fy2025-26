@@ -1,0 +1,28 @@
+# A NEW scenario with no new engine code: a train in the desert, built only from pictures (examples/assets/) and script lines.
+# Render:  python -m lessonvideo examples/train_desert_reel.txt --hd -o train.mp4
+# @layer picture speed=px/s y=top h=height   (a picture that tiles and scrolls)     @item picture x= y= w= bob=amp:freq drift= spin= pulse= shake=
+title: Desert train
+orientation: portrait
+subtitles: caption
+style: toon
+colors: random
+stage: both
+language: en
+tts: edge
+character: Aman | #c04a8a | | | | male | | | | | | boy
+character: Priya | #3c6ec8 | | | | female | | | | | | girl
+
+@layer assets/desert_sky.png
+@item assets/sun.png x=0.82 y=0.30 w=0.24 pulse=0.05
+@item assets/cloud.png x=0.3 y=0.36 w=0.32 drift=14
+@layer assets/dunes.png speed=35 y=0.42 h=0.58
+@item assets/train.png x=0.5 y=0.52 w=1.0 bob=2:4
+@headline Desert train Python lesson | wow*3 | yellow
+@sfx whoosh
+Aman (surprised, others=happy, pause=0.3): Priya, how many train cars are there? One, two, three... I lost count!
+@card FOR car IN train
+@sfx ding
+Priya (happy, others=surprised, pause=0.3): Do not count by hand! Let a Python loop count every car for you.
+@sfx boing
+Aman (happy, others=happy, pause=0.4): And can it count the cactuses too?
+Priya (happy, others=happy, pause=0.4): Even the one that looks like it is waving at us!

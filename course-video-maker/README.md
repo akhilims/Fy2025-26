@@ -57,6 +57,20 @@ turning, and the cast of the script rides in the bus windows and talks from ther
 Demo: `examples/jungle_bus_reel.txt`. Together with `@headline`, `@card`, `@sfx` and `@camera` it needs no other setup.
 This art is simple on purpose (a stand-in). Real artwork can replace it later.
 
+### Any scenario from pictures (the general scene engine)
+
+No new Python is needed for a new place. Put pictures (PNG with a transparent background is best) next to the script and use:
+```
+@layer assets/dunes.png speed=35 y=0.42 h=0.58     # tiled sideways; speed = pixels/second it slides left; y = top (0-1); h = height (0-1)
+@item  assets/train.png x=0.5 y=0.52 w=1.0 bob=2:4 # one picture: centre x,y (0-1), width w (0-1), plus motions:
+#   bob=amp:freq  up/down   drift=px/s  slide across and wrap round   spin=deg/s  rotate   shake=amp  jitter   pulse=amount  grow/shrink
+#   z=front puts it in front of the characters (default is behind)
+@layer none   /   @item none      # remove them
+```
+A scrolling layer must tile: its right edge should continue into its left edge. Demo: `examples/train_desert_reel.txt`
+(the pictures were made by `examples/make_demo_assets.py`; replace them with any art). `--check` reports missing pictures.
+The planned next step is a catalogue plus a planner prompt so an AI picks pictures and writes these lines from a plain prompt.
+
 ### Your own, more realistic characters (sprites)
 
 Draw or generate PNG pictures with transparent backgrounds and put them in a folder, for example `art/priya/`:

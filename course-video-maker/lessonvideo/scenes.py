@@ -321,7 +321,7 @@ def draw_card(im: Image.Image, text: str) -> None:
         size -= 2
     line_h = int(size * 1.2)
     box_h = len(lines) * line_h + int(size * 0.7)
-    top = int(h * (0.42 if h > w else 0.38)) - box_h // 2
+    top = int(h * (0.36 if h > w else 0.34)) - box_h // 2
     d.rounded_rectangle([pad, top, w - pad, top + box_h], radius=int(size * 0.5), fill=(255, 255, 255), outline=(25, 22, 28),
                         width=max(3, w // 130))
     for i, line in enumerate(lines):
