@@ -86,13 +86,18 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
         area, base_y, max_scale = w, int(h * 0.80), 1.3
     else:             # characters on the left, board on the right
         area, base_y, max_scale = int(w * 0.34), int(h * 0.74), 1.0
+    story = not portrait and not lesson.has_boards          # a story intro: no blackboard, characters in the middle
+    if story:
+        area, base_y, max_scale = int(w * 0.62), int(h * 0.84), 1.35
     if scene.board:
         draw_board(im, scene.board, t / length, board_rect(w, h), lesson.base_dir)
         d = ImageDraw.Draw(im)
     cast = [c for c in lesson.characters if lesson.stage == "both" or c.name == scene.speaker]
     centres, scale = layout(len(cast), area, max_scale)
+    if story:
+        centres = [c + (w - area) // 2 for c in centres]
     env = timeline.envelopes[scene_index]
-    speaker_x = area // 2
+    speaker_x = area // 2 + ((w - area) // 2 if story else 0)
     head_top = base_y - int(125 * scale)
     for c, cx in zip(cast, centres):
         is_speaker = c.name == scene.speaker
@@ -115,7 +120,7 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
             draw_bubble(d, speaker_x, scene.text, w)
     if lesson.subtitles in ("caption", "both"):
         progress = t / max(0.1, timeline.speech[scene_index])
-        top, bottom = (int(h * 0.465), head_top - 14) if portrait else (int(h * 0.07), int(h * 0.37))
+        top, bottom = (int(h * 0.465), head_top - 14) if portrait else (int(h * 0.05), int(h * 0.37) if not story else head_top - 12)
         draw_caption(d, scene.text, progress, w, top, bottom, max_size=38 if portrait else 34)
     return im
 

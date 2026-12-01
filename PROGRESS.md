@@ -7,6 +7,7 @@
   histogram), pictures. Long text is shrunk or wrapped, never clipped. Too-long code is cut and flagged.
 - `--check` (validates a script in seconds), batch render, `--hd` (1080x1920), `--seed`, voice sampler `voicetest`.
 - Sprite support (own character pictures) for more realistic people: see README.
+- Story intro mode (landscape, no boards) and `python -m lessonvideo.join` to glue an intro in front of a screen recording.
 - Languages: English (used), Hindi and Bengali exist but the owner wants English only.
 - Tests: all passing at last run (199).
 
@@ -22,6 +23,16 @@ Nothing has been uploaded to YouTube by Claude. The owner uploads and sets the R
 - Run `python -m lessonvideo.voicetest` on the desktop, listen, send the two voice names (one male, one female) so they
   become the defaults. Then re-render all reels with natural voices.
 - Confirm the course video ID `whLfm1EyfHw` is the right "Python for Data Analysis" course before linking it.
+
+## Course videos (owner's plan)
+- The owner's Python course lessons are 1920x1080 screen recordings (VS Code + Claude Code). Each gets a 5-15 s animated
+  story intro (made with this tool, then joined with `lessonvideo.join`).
+- The owner has VRM (VRoid, anime style) characters and an NVIDIA RTX 4050 (they think) graphics card. Plan: an anime-look
+  version using the VRM files, rendered with three-vrm in headless Chromium or Blender. Waiting for one `.vrm` file
+  (the chat upload failed; options: GitHub upload, a private repo, or the owner tests on the desktop). Keep `.vrm` files out of this public repo.
+- Wanted: versatile scenes (one or many characters, forest, animals, dashboard, table). Plan = layers: background image,
+  props (PNG), 1..N characters, content panel (table/chart/dashboard/code), camera moves, sound. Not built yet. Anime artwork
+  must come from the owner (images with a licence that allows video use); Claude cannot draw anime art.
 
 ## Next ideas (owner chose the funny, plain-words, ~40 s style)
 Statistics: standard deviation (two cricketers, same average), outliers, probability (coin toss), sample vs population.

@@ -87,6 +87,10 @@ class Lesson:
         )
 
     @property
+    def has_boards(self) -> bool:
+        return any(s.board for s in self.scenes)
+
+    @property
     def portrait(self) -> bool:
         return self.height > self.width
 

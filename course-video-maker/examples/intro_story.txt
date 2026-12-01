@@ -1,0 +1,17 @@
+# A 12-second story intro for a course lesson (landscape 16:9, no blackboard). Render:
+#   python -m lessonvideo examples/intro_story.txt --hd -o intro.mp4
+# Then put it in front of your screen recording:
+#   python -m lessonvideo.join intro.mp4 my_recording.mp4 -o lesson1.mp4
+title: Python story
+orientation: landscape
+subtitles: caption
+stage: both
+colors: random
+language: en
+tts: edge
+character: Aman | #3c6ec8 | | | | male | short
+character: Priya | #c04a8a | | | | female | long
+
+Aman (worried, pause=0.3): My shop has one hundred bills, and I add them all by hand!
+Priya (surprised, others=worried, pause=0.3): By hand? In this age? Let Python do it!
+Aman (happy, others=happy, pause=0.4): Python? Then show me how!

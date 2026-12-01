@@ -93,6 +93,17 @@ print(total)
 Moods: `neutral`, `happy`, `worried`, `surprised`. A board shows with the line right after it and stays until the next board or `@clear`, so put each `@` line just BEFORE the line that talks about it.
 Up to 6 characters. The same lesson can also be written as JSON (see `lessonvideo/schema.py`).
 
+## Story intro for a course recording (landscape 16:9)
+
+A script with no `@` board lines in landscape is a **story intro**: the characters stand in the middle of the screen with
+captions. See `examples/intro_story.txt` (about 12 seconds). Put it in front of a screen recording:
+```
+python -m lessonvideo examples/intro_story.txt --hd -o intro.mp4
+python -m lessonvideo.join intro.mp4 my_recording.mp4 -o lesson1.mp4        # intro, recording, (outro)
+```
+`join` matches everything to the LAST video (your recording): size, frame rate and sound. A video with another shape is
+fitted with bars; a video without sound gets silence.
+
 ## Tips
 
 - Keep code lines short (under about 35 characters). The blackboard shrinks long lines to fit and wraps them as a last resort, but short lines look bigger and clearer in a reel.
