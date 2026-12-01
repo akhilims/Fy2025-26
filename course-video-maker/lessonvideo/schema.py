@@ -14,6 +14,10 @@ HAIR_STYLES = {"none", "short", "long", "bun", "ponytail"}
 SUBTITLES = {"bubble", "caption", "both", "off"}
 STAGES = {"both", "speaker"}
 COLOR_MODES = {"fixed", "random"}
+SETS = ("classroom", "forest", "street")
+EMOJIS = ("grin", "wink", "sweat", "laugh", "wow", "sad", "cool", "love")
+CAMERAS = ("still", "zoomin", "zoomout")
+SFX_NAMES = ("ding", "pop", "whoosh", "boing")
 ORIENTATIONS = {"landscape": (960, 540), "portrait": (540, 960)}
 
 # Default voices when a character does not name one: (edge-tts voice, espeak voice) per language and gender.
@@ -52,6 +56,12 @@ class Scene:
     reaction: str = "neutral"             # how the other characters look
     board: Optional[Dict[str, Any]] = None
     pause: float = 0.5                    # silence after the line, seconds
+    set_name: Optional[str] = None        # placeholder background: classroom, forest, street
+    crowd: int = 0                        # children seen from behind along the bottom
+    headline: Optional[dict] = None       # {"text": ..., "emoji": [...]} box on top
+    label: Optional[dict] = None          # box near the bottom
+    camera: str = "still"                 # still, zoomin or zoomout
+    sfx: Optional[str] = None             # sound effect at the start of the line
 
 
 @dataclass
@@ -85,6 +95,10 @@ class Lesson:
             espeak_voice=character.espeak_voice or f"{espeak}+{'f3' if female else 'm3'}",
             pitch=character.pitch if character.pitch is not None else (70 if female else 40),
         )
+
+    @property
+    def has_scene(self) -> bool:
+        return any(s.set_name for s in self.scenes)
 
     @property
     def has_boards(self) -> bool:
@@ -191,7 +205,35 @@ def parse_lesson(data: Dict[str, Any], base_dir: str = ".") -> Lesson:
         pause = float(s.get("pause", 0.5))
         if pause < 0:
             raise LessonError(f"{where}: pause cannot be negative")
-        scenes.append(Scene(s["speaker"], str(s["text"]).strip(), mood, reaction, board, pause))
+        set_name = s.get("set")
+        if set_name is not None and set_name not in SETS:
+            raise LessonError(f"{where}: scene set must be one of {list(SETS)}, got {set_name!r}")
+        try:
+            crowd = int(s.get("crowd", 0))
+        except (TypeError, ValueError):
+            raise LessonError(f"{where}: crowd must be a number")
+        if not 0 <= crowd <= 12:
+            raise LessonError(f"{where}: crowd must be 0 to 12, got {crowd}")
+        camera = s.get("camera", "still")
+        if camera not in CAMERAS:
+            raise LessonError(f"{where}: camera must be one of {list(CAMERAS)}, got {camera!r}")
+        sfx = s.get("sfx")
+        if sfx is not None and sfx not in SFX_NAMES:
+            raise LessonError(f"{where}: sfx must be one of {list(SFX_NAMES)}, got {sfx!r}")
+        boxes = {}
+        for key in ("headline", "label"):
+            box = s.get(key)
+            if box is None:
+                continue
+            if not isinstance(box, dict) or not str(box.get("text", "")).strip():
+                raise LessonError(f"{where}: {key} needs text")
+            emoji = list(box.get("emoji", []))
+            bad = [e for e in emoji if e not in EMOJIS]
+            if bad or len(emoji) > 4:
+                raise LessonError(f"{where}: {key} emoji must be up to 4 of {list(EMOJIS)}, got {emoji}")
+            boxes[key] = {"text": str(box["text"]).strip(), "emoji": emoji}
+        scenes.append(Scene(s["speaker"], str(s["text"]).strip(), mood, reaction, board, pause, set_name, crowd,
+                            boxes.get("headline"), boxes.get("label"), camera, sfx))
 
     language = str(data.get("language", "en"))
     if language not in LANGUAGES:

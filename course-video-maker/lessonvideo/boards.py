@@ -59,9 +59,12 @@ def has_script_font(language: str) -> bool:
     return False
 
 
+_BOLD = ["DejaVuSans-Bold.ttf", "arialbd.ttf", "Arial Bold.ttf", "LiberationSans-Bold.ttf", "segoeuib.ttf"]
+
+
 @lru_cache(maxsize=None)
-def font(size: int, mono: bool = False) -> ImageFont.ImageFont:
-    names = (_MONO if mono else _SCRIPT_FONTS.get(_language, []) + _SANS)
+def font(size: int, mono: bool = False, bold: bool = False) -> ImageFont.ImageFont:
+    names = (_MONO if mono else (_BOLD if bold else []) + _SCRIPT_FONTS.get(_language, []) + _SANS)
     for name in names:
         try:
             return ImageFont.truetype(name, size)

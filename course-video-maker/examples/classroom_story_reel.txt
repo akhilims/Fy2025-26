@@ -1,0 +1,28 @@
+# Scene engine demo (placeholder art, drawn in code). A funny classroom story. Render:
+#   python -m lessonvideo examples/classroom_story_reel.txt --hd -o classroom.mp4
+# Directives: @scene classroom|forest|street  @crowd N  @headline text | emoji,emoji  @label text | emoji
+#             @camera zoomin|zoomout|still   @sfx ding|pop|whoosh|boing   (@clear removes headline, label and board)
+title: Classroom story
+orientation: portrait
+subtitles: caption
+colors: random
+stage: both
+language: en
+tts: edge
+character: Priya | #c04a8a | | | | female | long
+character: Aman | #3c6ec8 | | | | male | short
+
+@scene classroom
+@crowd 6
+@headline This student will drive the teacher crazy | grin,sweat
+@label Wait for the end | laugh
+@camera zoomin
+@sfx pop
+Priya (happy, pause=0.3): Aman, five students scored ten marks, and one scored a hundred. What is the average?
+@sfx boing
+Aman (happy, others=surprised, pause=0.3): Easy, madam! The average is... pizza!
+@sfx whoosh
+Priya (surprised, others=worried, pause=0.3): Pizza?! Why pizza?
+@camera zoomout
+@sfx ding
+Aman (happy, others=happy, pause=0.4): Because I am very hungry, and the topic is very average!

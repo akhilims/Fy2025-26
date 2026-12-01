@@ -85,3 +85,45 @@ def concat(clips: List[array.array], pauses: List[float], out_path: str) -> List
         w.setframerate(RATE)
         w.writeframes(full.tobytes())
     return lengths
+
+
+def make_sfx(name: str) -> array.array:
+    """A short synthesised sound effect (placeholder): ding, pop, whoosh or boing."""
+    rng = __import__("random").Random(name)
+    if name == "ding":
+        n = int(0.9 * RATE)
+        wave_ = [math.exp(-5 * i / RATE) * (0.6 * math.sin(2 * math.pi * 880 * i / RATE) + 0.3 * math.sin(2 * math.pi * 1760 * i / RATE))
+                 for i in range(n)]
+    elif name == "pop":
+        n = int(0.14 * RATE)
+        wave_ = [math.exp(-28 * i / RATE) * math.sin(2 * math.pi * (700 - 3500 * i / RATE) * i / RATE) for i in range(n)]
+    elif name == "boing":
+        n = int(0.6 * RATE)
+        phase, wave_ = 0.0, []
+        for i in range(n):
+            t = i / RATE
+            phase += 2 * math.pi * (260 + 160 * math.sin(2 * math.pi * 9 * t) * math.exp(-3 * t)) / RATE
+            wave_.append(math.exp(-4 * t) * math.sin(phase))
+    elif name == "whoosh":
+        n = int(0.6 * RATE)
+        noise = [rng.uniform(-1, 1) for _ in range(n + 40)]
+        wave_ = [math.sin(math.pi * i / n) ** 2 * sum(noise[i:i + 24]) / 24 * 3 for i in range(n)]
+    else:
+        raise ValueError(f"unknown sound effect {name!r}")
+    return array.array("h", [int(max(-1.0, min(1.0, v)) * 0.45 * 32767) for v in wave_])
+
+
+def mix_sfx(wav_path: str, events) -> None:
+    """Add sound effects (start second, samples) on top of the narration file, in place."""
+    data = read_wav(wav_path)
+    for start, sfx in events:
+        i0 = int(start * RATE)
+        for j, v in enumerate(sfx):
+            if i0 + j >= len(data):
+                break
+            data[i0 + j] = max(-32768, min(32767, data[i0 + j] + v))
+    with wave.open(wav_path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(data.tobytes())

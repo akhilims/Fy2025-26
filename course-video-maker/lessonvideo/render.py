@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 from . import audio
 from .boards import draw_board, font, set_language, set_theme
 from .characters import HAIR_DEFAULT, SKIN, draw_bubble, draw_caption, draw_character, layout
+from .scenes import apply_camera, crowd_layer, draw_headline, draw_label, set_background
 from .sprites import draw_sprite
 from .schema import Lesson
 from .theme import DEFAULT_THEME, pick_look
@@ -40,6 +41,13 @@ def build_audio(lesson: Lesson, work_dir: str, backend: TTSBackend, log=print) -
         clips.append(audio.read_wav(wav))
     pauses = [s.pause for s in lesson.scenes]
     lengths = audio.concat(clips, pauses, os.path.join(work_dir, "narration.wav"))
+    offsets, acc = [], 0.0
+    for length in lengths:
+        offsets.append(acc)
+        acc += length
+    events = [(offsets[i] + 0.05, audio.make_sfx(s.sfx)) for i, s in enumerate(lesson.scenes) if s.sfx]
+    if events:
+        audio.mix_sfx(os.path.join(work_dir, "narration.wav"), events)
     envelopes = [audio.envelope(c, lesson.fps, audio.duration(c)) for c in clips]
     return Timeline(lengths, envelopes, [audio.duration(c) for c in clips])
 
@@ -77,7 +85,9 @@ def board_rect(width: int, height: int) -> tuple:
 def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, timeline: Timeline) -> Image.Image:
     scene = lesson.scenes[scene_index]
     w, h = lesson.width, lesson.height
-    im = bg.copy()
+    theme = lesson.look.theme if lesson.look else DEFAULT_THEME
+    seed = lesson.look.seed if lesson.look else (lesson.seed or 0)
+    im = set_background(scene.set_name, w, h, theme, seed).copy() if scene.set_name else bg.copy()
     d = ImageDraw.Draw(im)
     t = frame / lesson.fps
     length = timeline.lengths[scene_index]
@@ -89,6 +99,10 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
     story = not portrait and not lesson.has_boards          # a story intro: no blackboard, characters in the middle
     if story:
         area, base_y, max_scale = int(w * 0.62), int(h * 0.84), 1.35
+    in_scene = lesson.has_scene                               # scene mode: background, crowd, overlays
+    if in_scene:
+        story = not portrait
+        area, base_y, max_scale = (w, int(h * 0.64), 1.15) if portrait else (int(w * 0.62), int(h * 0.80), 1.2)
     if scene.board:
         draw_board(im, scene.board, t / length, board_rect(w, h), lesson.base_dir)
         d = ImageDraw.Draw(im)
@@ -113,6 +127,15 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
                            c.hair_color or HAIR_DEFAULT, c.gender == "female", c.skin or SKIN, blink, dy)
         if is_speaker:
             speaker_x = cx
+    if scene.crowd:
+        crowd = crowd_layer(scene.crowd, w, h, seed)
+        im.paste(crowd, (0, 0), crowd)
+    im = apply_camera(im, scene.camera, t / length)
+    if scene.headline:
+        draw_headline(im, scene.headline["text"], scene.headline["emoji"])
+    if scene.label:
+        draw_label(im, scene.label["text"], scene.label["emoji"])
+    d = ImageDraw.Draw(im)
     if lesson.subtitles in ("bubble", "both"):
         if portrait:
             draw_bubble(d, speaker_x, scene.text, w, max_w=int(w * 0.9), tail_to=head_top - 6)
@@ -121,6 +144,8 @@ def frame_for(lesson: Lesson, bg: Image.Image, scene_index: int, frame: int, tim
     if lesson.subtitles in ("caption", "both"):
         progress = t / max(0.1, timeline.speech[scene_index])
         top, bottom = (int(h * 0.465), head_top - 14) if portrait else (int(h * 0.05), int(h * 0.37) if not story else head_top - 12)
+        if in_scene:
+            top, bottom = (int(h * 0.235), head_top - 8) if portrait else (int(h * 0.24), head_top - 8)
         draw_caption(d, scene.text, progress, w, top, bottom, max_size=38 if portrait else 34)
     return im
 

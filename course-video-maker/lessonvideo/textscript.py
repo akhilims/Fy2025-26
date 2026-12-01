@@ -33,6 +33,7 @@ def _split_bar(s: str) -> List[str]:
 def parse_script(text: str, base_dir: str = ".") -> Lesson:
     data: Dict[str, Any] = {"characters": [], "scenes": []}
     board: Optional[Dict[str, Any]] = None
+    cur_set, crowd, headline, label, camera, sfx = None, 0, None, None, "still", None
     lines = text.splitlines()
     i = 0
     while i < len(lines):
@@ -46,7 +47,7 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
             head, _, rest = line[1:].partition(" ")
             rest = rest.strip()
             if head == "clear":
-                board = None
+                board = headline = label = None
             elif head == "points":
                 parts = _split_bar(rest)
                 if len(parts) < 2:
@@ -98,6 +99,26 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
                 board = {"type": "code", "code": "\n".join(body), "run": run}
                 if title:
                     board["title"] = title
+            elif head == "scene":
+                cur_set = None if rest in ("", "none") else rest
+            elif head == "crowd":
+                try:
+                    crowd = int(rest or 0)
+                except ValueError:
+                    raise LessonError(f"{where}: @crowd needs a number, like @crowd 6")
+            elif head in ("headline", "label"):
+                parts = _split_bar(rest)
+                if not parts:
+                    raise LessonError(f"{where}: @{head} needs text, like @{head} Wait for the end | laugh")
+                box = {"text": parts[0], "emoji": [e.strip() for e in parts[1].split(",") if e.strip()] if len(parts) > 1 else []}
+                if head == "headline":
+                    headline = box
+                else:
+                    label = box
+            elif head == "camera":
+                camera = rest or "still"
+            elif head == "sfx":
+                sfx = rest or None
             else:
                 raise LessonError(f"{where}: unknown directive @{head}")
             continue
@@ -137,6 +158,16 @@ def parse_script(text: str, base_dir: str = ".") -> Lesson:
                 scene["mood"] = opt
         if board:
             scene["board"] = dict(board)
+        for key, value in (("set", cur_set), ("headline", headline), ("label", label)):
+            if value:
+                scene[key] = dict(value) if isinstance(value, dict) else value
+        if crowd:
+            scene["crowd"] = crowd
+        if camera != "still":
+            scene["camera"] = camera
+        if sfx:
+            scene["sfx"] = sfx
+            sfx = None                                        # a sound effect plays once, for the next line only
         data["scenes"].append(scene)
     return parse_lesson(data, base_dir=base_dir)
 

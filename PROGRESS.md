@@ -36,6 +36,13 @@ Nothing has been uploaded to YouTube by Claude. The owner uploads and sets the R
 
 - `ASSETS_CC0.md` written: CC0-only sources, search words, folder and catalogue layout, and the steps for an agent that explores them.
 
+- Scene engine with PLACEHOLDER art drawn in code (`scenes.py`): `@scene classroom|forest|street`, `@crowd N`, `@headline`,
+  `@label`, `@camera zoomin|zoomout`, `@sfx ding|pop|whoosh|boing`. Demo: `examples/classroom_story_reel.txt`.
+  Owner's verdict: the placeholder look is NOT close to the quality wanted (painted classroom, expressive characters, crowd from
+  behind, like popular story reels). The gap is the artwork. Next: `@background`/`@prop` that take real pictures, character
+  parts (eyes, mouths) from pictures, crowd figures from pictures. Art must come from an image generator or an artist.
+  Do not copy another channel's characters or branding.
+
 ## Next ideas (owner chose the funny, plain-words, ~40 s style)
 Statistics: standard deviation (two cricketers, same average), outliers, probability (coin toss), sample vs population.
 Python: loops (script exists: `loops.txt`), lists, if/else, reading a CSV with pandas.
