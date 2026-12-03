@@ -58,6 +58,11 @@ Nothing has been uploaded to YouTube by Claude. The owner uploads and sets the R
   bus are still special hand-coded scenes; they could be rebuilt from pictures. Still to do: asset catalogue + planner prompt
   (an AI turns a plain prompt into these lines using only catalogue pictures), and getting pictures (CC0 packs, SVG, image generator).
 
+- `python -m lessonvideo.jumps video.mp4` (in the tool repo only): finds sudden jumps in any video. Made to locate the "new page"
+  jumps in the owner's Python course videos (a separate pipeline on the owner's desktop, not in this repo and NOT in
+  `learn-python-course`; never write to the course repo). The five requested course-video improvements are in
+  `COURSE_VIDEO_IMPROVEMENTS.md`; we go one by one, point 1 (smooth cell-to-cell look) first.
+
 ## Next ideas (owner chose the funny, plain-words, ~40 s style)
 Statistics: standard deviation (two cricketers, same average), outliers, probability (coin toss), sample vs population.
 Python: loops (script exists: `loops.txt`), lists, if/else, reading a CSV with pandas.

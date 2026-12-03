@@ -139,6 +139,12 @@ python -m lessonvideo.join intro.mp4 my_recording.mp4 -o lesson1.mp4        # in
 `join` matches everything to the LAST video (your recording): size, frame rate and sound. A video with another shape is
 fitted with bars; a video without sound gets silence.
 
+## Find sudden jumps in any video
+
+`python -m lessonvideo.jumps my_lesson.mp4 --sheet frames` lists the moments where the picture changes in one step (a cut, or a zoom
+or crop that changes at once) and saves before/at/after pictures of each. Smooth scrolls and eased zooms are not reported.
+It works on any video, for example a screen recording of a course lesson.
+
 ## Tips
 
 - Keep code lines short (under about 35 characters). The blackboard shrinks long lines to fit and wraps them as a last resort, but short lines look bigger and clearer in a reel.
