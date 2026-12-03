@@ -41,5 +41,9 @@ Full guide for the owner: `GUIDE.md`. What is done and next: `PROGRESS.md`. Tool
 Backgrounds, props, models and sounds: CC0 only. See `ASSETS_CC0.md` (sources, rules, how an agent explores and records them).
 Keep asset files out of this public repo.
 
+## Python course videos (a different tool)
+The owner's YouTube course (code in `akhilims/learn-python-course`) is recorded by a separate pipeline on the owner's desktop. Its
+requested style changes are in `COURSE_VIDEO_IMPROVEMENTS.md`.
+
 ## Token saving
 Start a new session per lesson. Do not paste long output. Use `--check` before rendering. Keep this file short.
