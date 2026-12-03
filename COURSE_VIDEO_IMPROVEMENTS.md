@@ -1,220 +1,264 @@
 # Python Course Videos: Improvement Plan
 
-As of 2026-12-03. Live, editable version: https://claude.ai/artifact/WcCv71PjTGkyBDx8GAdXX5 (this file is a copy for Claude Code on the desktop).
+As of 2026-12-03. Live version: https://claude.ai/artifact/WcCv71PjTGkyBDx8GAdXX5
 
 ## Overview
 
-The goal is for every lesson to look like one continuous screen recording by a person: smooth moves between cells, gentle zoom, code first, and every line explained after it is written. The recording pipeline (Playwright driving VS Code in the background, Chatterbox voice, Whisper subtitles, MuseTalk face) lives on the owner's desktop; this plan changes only that pipeline, never the course repo `learn-python-course`.
+Your project already makes good videos. This plan improves five things in it and does not rebuild it. Everything that works today stays: the background recording with Playwright, the real VS Code look, the typing speed, the Chatterbox voice, the Whisper subtitles and the MuseTalk face.
 
-| Point | Problem today | Fix in one line |
+| Point | What you see today | Improvement | Main tools |
+| --- | --- | --- | --- |
+| 1 | Moving to the next cell looks like a new page | Show the move itself: the page glides to the new cell | Playwright, ffmpeg |
+| 2 | Functions are not explained well | After the code is complete, explain it again line by line | Python `ast`, VS Code line highlight, Chatterbox, Whisper |
+| 3 | No quick look at what a function does | A 5 to 10 second demo with real values, then remove it and continue | Temporary notebook cell, VS Code Python terminal |
+| 4 | Too much zoom | A bit less zoom, chosen from samples | The project's zoom step, ffmpeg |
+| 5 | Long blackboard at the start | Start coding quickly; explain when the code needs it | The lesson script, two time limits |
+
+**How to read this plan**
+
+- It contains no code. Your desktop Claude Code writes the code from the prompts near the end.
+- Numbers (seconds, zoom values) are starting values. Ask for a short sample and adjust.
+- I have not seen the project's code, so a "likely cause" is likely, not confirmed.
+
+## Point 1: a natural move from one cell to the next
+
+Show the move between cells instead of cutting to the next cell, and keep the same notebook, zoom and camera position through the move.
+
+**Likely causes (your desktop Claude should confirm which one applies)**
+
+1. Only one picture is taken per step, so nothing is shown between the end of one cell and the start of the next.
+2. Each cell is recorded as its own clip and the clips are joined, which makes a cut.
+3. The zoom resets at the cell change: it zooms out and in again in one step.
+4. The notebook is redrawn or reloaded for each cell.
+
+**The improvement**
+
+1. Keep one notebook open for the whole lesson. Never reload it.
+2. Show the cell change the way it looks live: the new empty cell appears under the old one, the page glides down for about half a second, the cursor blinks in the new cell, then typing starts.
+3. Add the in-between pictures. If the project takes pictures step by step, scroll a little, take a picture, and repeat. If it records video, keep recording through the cell change.
+4. Carry the camera over. The zoom and position do not reset at a cell change; the view slides from the old cell to the new one.
+5. If clips are joined, the first picture of the next clip must be exactly the last picture of the previous clip.
+6. Keep the typing as it is. 3.5 characters a second already looks natural.
+
+**Tools and examples**
+
+| Tool | What it does here | Example |
 | --- | --- | --- |
-| 1. Smooth recording | Moving to the next cell looks like a new page | Record continuously, type and scroll like a person, zoom with a backend virtual camera |
-| 2. Line-by-line walkthrough | Functions are not explained well | After the code is written, highlight and explain every line, checked with Python's `ast` |
-| 3. Quick function demo | No quick look at what a function does | Run a 5 to 10 second demo with real values, delete it, return to the main line |
-| 4. Less zoom | Zoom is too strong | At most 1.2x, eased, rare, and none while typing |
-| 5. Code first | Long blackboard at the start | Code within about 20 seconds; explain each idea when the code uses it |
+| Playwright (already in your project) | Scrolls the page in small steps and takes the pictures | Scroll 20 pixels and take a picture, 15 times. At 30 pictures a second that is half a second of smooth movement. |
+| Playwright video recording (only if the project records video instead of pictures) | Records without gaps | Set the video size to the full window, because the default shrinks it to fit 800×800. Set the frame rate to 30, because the default is 25. |
+| VS Code command "Notebook: Insert Code Cell Below" | Adds the next cell in the same open notebook | Cell 4 appears under cell 3 and nothing reloads. |
+| ffmpeg | Joins the pictures into a video at a steady 30 pictures a second | 15 pictures become 0.5 seconds of video. |
 
-**How to use it:** give desktop Claude Code one point at a time, using the prompts near the end. Ask for a 30-second sample after each point and judge it before it changes all lessons. Suggested order: 1, 4, 5, 2, 3.
+**Example: before and after**
 
-## Point 1: smooth, human-like recording between cells
+- Before: cell 3 ends, then the picture cuts to cell 4 already in place, with a different zoom.
+- After: the output of cell 3 shows. The empty cell 4 appears below it. The page glides down for half a second. The cursor blinks. Typing starts at the usual speed. The zoom stays the same the whole time.
 
-Record continuously while a person-like script types, scrolls and runs in one open notebook, and do all zooming afterwards with a virtual camera. The jump today most likely comes from one snapshot per step, a zoom or crop that changes in one step, or the notebook being re-rendered for each cell (not verified: the pipeline code was not available to check).
+**How to check:** watch a 30-second sample with two cell changes. It should feel like one screen recording, with no cut.
 
-**1. Record continuously.** Capture a steady 30 frames a second while the actions happen: Playwright's screencast or video recording, the Chrome DevTools screencast, or ffmpeg on a virtual display. Never one picture per step.
-
-**2. How Playwright types (the code exists before it is typed).** The lesson's code is prepared first as text (the `.ipynb` / `.py` lesson files, or code Claude writes). VS Code starts with an empty cell, and Playwright sends key presses, for example `page.keyboard.type(ch, delay=random.randint(40, 90))`, then `Shift+Enter` to run. The original file is only the source, never opened in the editor during recording.
-
-**3. A recording profile for VS Code.** VS Code's typing helpers can double brackets, change indentation or accept a suggestion by mistake when code is typed by a script. Use a separate profile with these settings:
-
-```json
-"editor.autoClosingBrackets": "never",
-"editor.autoClosingQuotes": "never",
-"editor.autoIndent": "none",
-"editor.formatOnType": false,
-"editor.acceptSuggestionOnEnter": "off",
-"editor.quickSuggestions": { "other": false, "comments": false, "strings": false },
-"editor.fontSize": 19
-```
-
-**4. Type like a person.** Today's 3.5 characters a second is natural (about 40 words a minute). What makes it human is variation:
-
-- Vary each key slightly (about 0.2 to 0.4 s), never one fixed delay.
-- Pause briefly after commas and brackets, about 0.4 to 0.6 s at line ends, and a little more before running a cell.
-- Type familiar parts (`print(`, `import`) a bit faster and the lesson's new idea slower; a range of about 4 to 6 characters a second for simple lines keeps long lessons moving (a 400-character function takes about 2 minutes at 3.5 a second).
-- If a sentence is longer than the typing, pause at the line end instead of slowing everything.
-
-**5. One notebook, cells in place.** Add each new cell below the last one (`notebook.cell.insertCodeCellBelow`, or Esc then B); never reload or re-render the page. Show the empty cell and blinking cursor, then the typing, then the cell running and its output opening below it.
-
-**6. Smooth scroll.** When the next cell is below the screen, glide down with small eased wheel steps over about 0.5 seconds. Never jump.
-
-**7. Zoom in the backend with a virtual camera.** Record larger than the final video (for example 2560x1440 for a 1080p video), save where the active line is at each moment, then crop and scale each frame around it, eased over 0.6 to 0.8 s. The zoom stays sharp because the source is bigger. Never change VS Code's or the browser's own zoom during recording: that rearranges the text and looks like a jump.
-
-**8. Pace to the voice.** Keep Chatterbox, Whisper and MuseTalk as they are. Make each sentence's audio first, measure it, then stretch the typing and pauses so each step lasts as long as its sentence, and add the audio at the end.
-
-**Why not OBS.** OBS can zoom with add-ons, but it records a visible screen (the PC is busy), its zoom follows the mouse or hotkeys, and the zoom is baked in. The pipeline already runs hidden with Playwright, so the backend camera is simpler, follows the exact line, can be changed and re-rendered without re-recording, and keeps the PC free.
-
-**If snapshots must stay:** build the missing in-between frames, for example by taking one tall picture of the notebook and moving an eased crop window down it. This is less natural than real continuous capture.
-
-## Point 2: line-by-line walkthrough after the code
+## Point 2: explain the code again, line by line, after it is written
 
 Type the whole cell or function and run it once, then play a walkthrough: a soft highlight moves down the code and every line is explained in order, with real values. Nothing is skipped, because Python's `ast` checks the coverage before recording.
 
-1. **Write first, explain after.** The walkthrough starts only when the block is complete and has run once.
-2. **Highlight one line at a time.** A soft bar on the explained line, the other lines dimmed slightly. Draw it in the backend as an overlay, from the saved line positions (like the virtual camera), not with VS Code's selection, which can flicker.
-3. **What gets explained:**
-    - every `import`: what the module is for;
-    - every `def` and `class`: what it does, its inputs, what it returns, why we need it;
-    - every other line: what it does in plain words, with real values ("price is 50 here, so total becomes 150");
-    - one or two short sentences per line.
-4. **Walkthrough as data.** For each block, a list of `{"lines": [3, 4], "say": "..."}`. Claude writes it, the pipeline checks it, Chatterbox voices it, and each step lasts as long as its sentence.
-5. **Gentle camera.** At most 1.2x on the explained line, eased (point 4).
-6. **Notebooks and `.py` files.** Cell by cell in a notebook; function by function, then the main part, in a `.py` file.
+**The improvement**
 
-**What `ast` is.** `ast` (Abstract Syntax Tree) is built into Python, nothing to install. It reads code without running it and lists its parts with line numbers:
+1. Keep the short narration while typing, as today.
+2. When the cell or function is complete, start the second pass: the walkthrough.
+3. Highlight one line (or one statement) at a time and explain it in one or two short sentences.
+4. Explain every part:
+    - every imported module: what it is for;
+    - every function and class: what it does, what it takes, what it gives back, and why we need it;
+    - every other line: what it does, using the real values ("price is 50 here, so total becomes 150").
+5. For a `.py` file, start with one sentence on what the whole file does, then go function by function, then the main part.
+6. Each step lasts as long as its spoken sentence.
+7. By default the walkthrough comes after the code has run once, so it can point at the real output. This can be a setting, if you prefer the walkthrough before the run.
 
-```python
-import ast
+**Tools and examples**
 
-code = '''
-import math
+| Tool | What it does here | Example |
+| --- | --- | --- |
+| Python `ast` (built into Python, nothing to install) | Reads the prepared code text, before it is typed, and lists every import, function, class and statement with its line number. The project compares this list with the explanations. | For a short cell it lists: line 1 import, line 3 function, line 6 statement. If the function on line 3 has no explanation, the project stops and tells you. |
+| VS Code line highlight (built in) | Shows which line is being explained: the cursor moves to the line and VS Code highlights it | Setting `editor.renderLineHighlight`, with a clearer highlight colour for recording. |
+| Chatterbox (already used) | Speaks the explanation of each line | One audio clip per line. The highlight stays on the line for the length of its clip. |
+| Whisper word timestamps (Whisper is already used for subtitles) | Gives the time of each spoken word | The highlight moves at the moment the voice starts the next line. |
 
-def area(r):
-    return math.pi * r * r
+Other ways to highlight, if the built-in one is not clear enough: a small VS Code extension that colours the whole line, or drawing the highlight on the video afterwards.
 
-print(area(2))
-'''
+**Example: a walkthrough of four lines**
 
-for part in ast.parse(code).body:
-    print(part.lineno, type(part).__name__)
-# 2 Import
-# 4 FunctionDef
-# 7 Expr
-```
+| Line on screen | What the voice says |
+| --- | --- |
+| `import math` | "We bring in the math module. It has ready-made maths tools, such as pi." |
+| `def area(r):` | "We create a function called area. It takes one input, r, the radius of a circle." |
+| `return math.pi * r * r` | "It multiplies pi by r, and by r again, and gives the result back." |
+| `print(area(2))` | "We call area with 2. The result is about 12.57, and print shows it." |
 
-**Why it works although the code is typed.** The code exists as text before it is typed. Before recording, `ast` reads that prepared text (never the screen), lists every import, function, class and line, and compares the list with the walkthrough. A missing explanation stops the pipeline with a report, so the video never skips a part.
+**How to check:** in a sample, every line is highlighted in turn, and every function says what it takes, what it gives back and why.
 
-## Point 3: quick function demo, then back to the main line
+## Point 3: a quick demo of a function, then back to the main line
 
-When a function such as `max` is first needed, show a 5 to 10 second demo that really runs it with values, remove the demo, and continue typing exactly where the main code stopped (for example line 8).
+When a function such as `max` is first needed, pause, show for 5 to 10 seconds what it does with real values, remove the demo, and continue typing exactly where the main code stopped.
 
-1. **Mark it in the lesson data:** `{"before_line": 8, "try": ["max(3, 9, 5)", "max([4, 1, 7])"], "say": "max gives the biggest value"}`.
-2. **Show it for real:**
-    - notebook: add a temporary cell below, type `max(3, 9, 5)`, run it so `9` appears, say one sentence, delete the temporary cell;
-    - `.py` file: open the terminal, start `python`, type the call, show the result, close the terminal.
-3. **Return exactly** to the cell and line where typing stopped; the pipeline remembers them before the demo.
-4. **Short and real:** one or two calls, about 5 to 10 seconds. Results always come from running the code, never typed by hand. Only simple calls that do not change the lesson's variables.
-5. **Quick card mode** for small reminders: a box drawn next to the code in the backend, `max(3, 9, 5) -> 9`, for 3 to 4 seconds. Use the real demo for new functions and the card for reminders.
+**The improvement**
 
-**Side effect:** in a notebook the temporary cell uses up a run number, so the next cell may show `[6]` instead of `[5]`. If that bothers you, run demos in the terminal only.
+1. In the lesson script, mark the line and the calls to show. Example: before line 8, show `max(3, 9, 5)`.
+2. When typing reaches that line, pause the main code.
+3. In a notebook: add a temporary cell below, type the call, and run it so the real result appears. In a `.py` file: run the call in the Python terminal.
+4. Say one sentence about it.
+5. Delete the temporary cell (or clear the terminal), go back to the exact line, and continue typing.
+6. Results always come from really running the code, never typed by hand. Use only simple calls that do not change the lesson's variables.
 
-## Point 4: gentler, rarer zoom
+**Tools and examples**
 
-Zoom at most about 1.2x, never while typing, eased over 0.6 to 0.8 seconds, and no more than one zoom change about every 6 seconds. The virtual camera from point 1 already removes the jumps; this point makes the zoom smaller and rarer.
+| Tool | What it does here | Example |
+| --- | --- | --- |
+| Temporary notebook cell (VS Code notebook commands: insert a cell below, run it, delete it) | Shows the call and its real result, then disappears | `max(3, 9, 5)` gives `9`. After 5 to 10 seconds the cell is deleted and typing continues on line 8. |
+| VS Code Python terminal (Python extension command "Run Selection/Line in Python Terminal") | The same for a `.py` file | The call is sent to the terminal, which prints `9`. |
+| A small card drawn on the video (optional) | A 3 to 4 second reminder without leaving the code | A box next to the code: `max(3, 9, 5) → 9`. |
 
-- **Maximum 1.15 to 1.2x** (a setting `max_zoom`).
-- **Normal full view while typing;** a slight zoom only for an explanation or an output.
-- **Calm camera:** it moves only when the active line leaves the middle of the screen, then glides.
-- **Keep context:** a few lines above and below the explained line stay visible.
-- **Readable without zoom:** `editor.fontSize` about 18 to 20 in the recording profile, and high-resolution recording.
-- **Check:** no frame has more zoom than `max_zoom`.
+**Side effect to know:** in a notebook, the temporary cell uses up a run number, so the next cell may show `[6]` instead of `[5]`. If that bothers you, run the demos in the terminal.
 
-## Point 5: start coding fast, explain just in time
+**How to check:** the demo shows a real result, lasts 5 to 10 seconds, and typing continues on the right line.
 
-Open in about 10 to 15 seconds and show the first code within about 20 seconds; explain each idea at the moment the code uses it.
+## Point 4: a bit less zoom
 
-- **Short opening:** the title, one sentence on what we will build, the lesson's one or two key terms, and the MuseTalk face if wanted (setting `intro_max_seconds`).
-- **Just in time:** each idea is explained while typing it or in the point 2 walkthrough, not all at the start.
-- **Blackboard only when it helps** (for example a loop diagram): at most about 10 to 15 seconds (setting `board_max_seconds`), ideally a small panel beside the code rather than a full-screen switch, then back to the code.
-- **Move existing intros, don't delete them:** split today's long blackboard text and attach each part to the line where that idea first appears.
-- **Optional recap** at the end, at most about 10 seconds.
-- **Check every lesson:** time to the first code, and no blackboard part longer than the limit.
+Find the zoom the project uses today, lower it one step, and choose the final value from three short samples.
 
-## Better options found online
+**The improvement**
 
-The biggest find: Playwright's `recordVideo` scales the video down to fit 800x800 pixels by default and has no frame-rate option, which can blur code; its newer screencast API records at a size and frame rate you choose. Check which one the pipeline uses.
+1. Find the zoom value the project uses now.
+2. Make it one setting, so it is easy to change.
+3. Make three 20-second samples of the same part: today's zoom, a bit less, and less again. You pick one.
+4. Keep the zoom movement slow and smooth, about 0.6 to 0.8 seconds, with no jump.
+5. Do not reset the zoom at a cell change (see point 1).
+6. If the text is hard to read with less zoom, make the editor font slightly bigger instead of zooming more.
 
-| Point | Better option | Why it helps | How sure |
+**Tools and examples**
+
+| Tool | What it does here | Example |
+| --- | --- | --- |
+| The project's own zoom step (crop and enlarge) | Cuts out the area around the active line and enlarges it | On a 1920×1080 video, zoom 1.2 shows an area of 1600×900. Zoom 1.5 shows only 1280×720. |
+| ffmpeg crop and scale (if the project needs a tool for this) | Does the same cut-and-enlarge on the finished frames | Cut 1600×900 around the active line and enlarge it to 1920×1080. |
+| Playwright pictures at double sharpness (device scale factor 2) | Keeps zoomed text sharp, because the picture has more detail than the video needs | A 1280×720 window gives a 2560×1440 picture (tested). |
+| VS Code setting `editor.fontSize` | Bigger text, so less zoom is needed | For example from 14 to 16. |
+
+**Example:** if today's zoom is 1.5, make samples at 1.5, 1.35 and 1.2, and choose the one that feels right.
+
+**How to check:** the zoom is clearly gentler than today, the text is still readable, and no zoom change is sudden.
+
+## Point 5: start coding quickly, explain when the code needs it
+
+Keep the opening short, show the first code within about 20 seconds, and move each explanation to the line where the idea is first used.
+
+**The improvement**
+
+1. Opening of about 10 to 15 seconds: the title, one sentence on what we will build, and your face clip.
+2. First code on screen within about 20 seconds.
+3. Explain each idea when the code uses it: while typing that line, or in the point 2 walkthrough.
+4. Use the blackboard only when it is needed, for at most about 15 seconds, then return to the code.
+5. Do not delete today's explanations. Split them and move each part to the line where it belongs.
+6. Check every lesson: the time to the first code, and the longest blackboard part.
+
+**Tools and examples**
+
+| Tool | What it does here | Example |
+| --- | --- | --- |
+| The lesson script (the list of parts the project plays) | Puts the code first and attaches each explanation to a line | "What is a loop" moves from the start of the lesson to the line where `for` is first typed. |
+| Two time limits as settings: longest opening and longest blackboard part | Stops long openings from coming back | Start with 15 seconds for each. |
+| MuseTalk and Chatterbox (already used) | The opening face and voice stay, only shorter | A 10-second opening. |
+
+**Example timeline**
+
+| Time | What is on screen |
+| --- | --- |
+| 0:00 to 0:10 | Title, one sentence on what we will build, your face |
+| 0:10 to 0:20 | VS Code opens and the first line is typed |
+| At the line with `for` | A 10-second note on how a loop repeats, then back to the code |
+| End | An optional 10-second recap |
+
+**How to check:** the first code appears within about 20 seconds, and no blackboard part is long.
+
+## What I found online, and how it was checked
+
+| Finding | Helps point | Example | How it was checked |
 | --- | --- | --- | --- |
-| 1 | `page.screencast.start(path=..., size=..., fps=30, quality=...)` instead of `recordVideo` | Screencast has `fps` (default 25, added in v1.64) plus `size` and `quality`; `recordVideo` defaults to the viewport scaled to fit 800x800 and has no frame-rate option | Checked in Playwright's docs source |
-| 1 | Save at a constant frame rate (for example ffmpeg's `fps=30` filter) | A write-up says the browser screencast skips frames when nothing repaints; a constant rate keeps timing with the voice exact | Search result only |
-| 1, 2, 3 | Whisper `word_timestamps=True` | Gives the time of every spoken word, so typing, the line highlight and demo cards can start exactly on the word that names them | Checked in Whisper's source |
-| 2 | A tiny VS Code extension in the recording profile that highlights the explained line (a whole-line decoration, `isWholeLine`) | The highlight is part of VS Code and scrolls with the code; an alternative to the backend overlay | `isWholeLine` checked in VS Code's API typings; the method names still to check |
-| 3 | VHS by Charm for separate terminal clips (`Type`, `Sleep`, `Set TypingSpeed`, `Output demo.mp4`) | Scripted, repeatable terminal recordings at a set frame rate | Checked in its README; it draws its own terminal, not VS Code's, so it looks different |
-| 2, 5 | Mayer's multimedia learning principles: signaling (highlight what matters), temporal contiguity (narration at the same time as the matching visual), segmenting (short parts), pre-training (name key terms briefly first) | Supports the highlighted walkthrough, explaining just in time, and a short opening that names the lesson's one or two key terms | Search results only |
+| Playwright video recording has a size option and a frame-rate option. By default the size shrinks to fit 800×800 and the frame rate is 25. | 1 | Record at the full window size and at 30 frames a second. | Read in the documentation text inside Playwright 1.65. An earlier version of this plan said there was no frame-rate option. That was wrong. |
+| Playwright's newer screencast recording can also show a card or a chapter title on the recording for a set time. | 3, 5 | A card `max(3, 9, 5) → 9` for 4 seconds. | Seen in the Playwright 1.65 interface. Not tested. |
+| Playwright pictures at device scale factor 2 are twice as wide and twice as high. | 1, 4 | A 1280×720 window gives a 2560×1440 picture. | Tested. |
+| Whisper can give a timestamp for every word. | 2, 3 | The highlight moves on the exact word. | Checked in Whisper's source code. |
+| A small VS Code extension can colour a whole line (a "decoration"). | 2 | A soft bar on the explained line. | The option was checked in VS Code's interface file. Not tested. |
+| Learning research (Mayer's multimedia principles): highlight what matters, say it while it is on screen, use short parts, and name key terms briefly first. | 2, 5 | The highlighted walkthrough, and a short opening. | Search results only. The pages could not be opened from my environment. |
+| VHS, a tool that records scripted terminal sessions. | 3 | Not a fit: it draws its own terminal, so it would not look like your VS Code. | Checked in its README. |
 
-**Sources opened:** [Playwright screencast docs](https://github.com/microsoft/playwright/blob/main/docs/src/api/class-screencast.md) · [Playwright video docs](https://github.com/microsoft/playwright/blob/main/docs/src/videos.md) · [Whisper transcribe.py](https://github.com/openai/whisper/blob/main/whisper/transcribe.py) · [VS Code API typings](https://github.com/microsoft/vscode/blob/main/src/vscode-dts/vscode.d.ts) · [VHS](https://github.com/charmbracelet/vhs). **Found by search only (not opened):** [screencast frame-rate write-up](https://dev.to/mutsuntsai/replacing-playwrights-hardcoded-vp8-encoder-a-deep-dive-into-pagescreencast-43ee) · [Mayer's principles (UNH)](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf).
+**Sources:** [Playwright screencast docs](https://github.com/microsoft/playwright/blob/main/docs/src/api/class-screencast.md) · [Playwright video docs](https://github.com/microsoft/playwright/blob/main/docs/src/videos.md) · [Whisper transcribe.py](https://github.com/openai/whisper/blob/main/whisper/transcribe.py) · [VS Code API typings](https://github.com/microsoft/vscode/blob/main/src/vscode-dts/vscode.d.ts) · [VHS](https://github.com/charmbracelet/vhs). Search only, not opened: [Mayer's principles (UNH)](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf).
+
+**Not checked:** the project's own code, a real video recording in my test environment (recordings did not save there, so the recording facts come from Playwright's documentation text), and how these changes look in your real lessons.
 
 ## Prompts for desktop Claude Code
 
-Paste one prompt at a time, in the order below, and judge each 30-second sample before going on.
-
-**Point 1: smooth recording**
+Give one prompt at a time and judge the sample before going on. Start each prompt with this line:
 
 ```text
-In my Python course video pipeline, cell changes and zooms look like sudden jumps, not like a human screen recording. Fix it:
-1. Find how frames are captured and where the pipeline moves from one notebook cell to the next.
-2. Record continuously at 30 fps. Prefer Playwright's page.screencast.start(path, size, fps=30, quality) over recordVideo (recordVideo scales to fit 800x800 by default and has no frame-rate option). Save at a constant 30 fps. If continuous capture is impossible, generate the in-between frames.
-3. Keep one notebook open. Add each new cell below the last one, never reload or re-render, and type character by character with small random delays (about 0.2 to 0.4 s, longer pauses at commas and line ends).
-4. Use a recording VS Code profile with autoClosingBrackets/Quotes never, autoIndent none, formatOnType false, acceptSuggestionOnEnter off, quickSuggestions off, fontSize about 19.
-5. Scroll to the next cell smoothly with easing over about 0.5 s. Never jump.
-6. Zoom only as a backend virtual camera: record larger than the final video (for example 2560x1440 for 1080p), save the active line position over time, crop and scale around it, at most 1.2x, eased over 0.6 to 0.8 s. Never change VS Code's or the browser's zoom.
-7. Keep Chatterbox, Whisper and MuseTalk. Use Whisper word_timestamps=True to time typing to the narration.
-8. Make zoom limit, scroll time and typing speed settings. Render a 30-second sample from one lesson and show me before changing all lessons. Tell me what you changed.
+This is an improvement to my existing course video project. Do not rebuild it. Keep the recording method, typing speed, voice, subtitles and face clip as they are unless this prompt says otherwise.
+```
+
+**Point 1: natural move between cells**
+
+```text
+Improve how my videos move from one notebook cell to the next. Today it looks like a new page or a cut.
+1. First find the cause and tell me: is there only one picture per step, is each cell a separate clip, does the zoom reset at the cell change, or is the notebook reloaded?
+2. Keep one notebook open for the whole lesson and add each new cell below the last one.
+3. Show the move: the empty cell appears, the page glides down in about half a second (many small scroll steps with a picture after each, or continuous recording), the cursor blinks, then typing starts.
+4. Do not reset the zoom or camera position at a cell change. If clips are joined, the first picture of a clip must equal the last picture of the previous clip.
+5. Keep the typing speed as it is.
+6. Make the scroll time a setting. Show me a 30-second sample with two cell changes before changing all lessons, and tell me what you changed.
 ```
 
 **Point 2: line-by-line walkthrough**
 
 ```text
-Add a line-by-line walkthrough. After each notebook cell, or each function and main block of a .py file, is fully typed and run once:
-1. A soft highlight moves down the code one line or statement at a time, other lines dimmed slightly, and the narration for that line plays. Draw it as a backend overlay from saved line positions (or, if simpler, a small VS Code extension using a whole-line decoration), never VS Code's selection.
-2. Explain every import (what the module is for), every def or class (what it does, parameters, return value, why we need it) and every other line (what it does, with real values from the run). One or two short sentences per line.
-3. Store each walkthrough as a list of {"lines": [start, end], "say": "..."}; voice it with Chatterbox; each step lasts as long as its audio.
-4. Before recording, check with Python's ast module that every import, def, class and line is covered in order. If anything is missing, stop and tell me.
-5. Zoom at most 1.2x, eased. Highlight colour, dimming and pause are settings.
-6. Render a 30-second sample with one function and show me first.
+Add a second explanation after the code is complete. Keep today's narration while typing. When a notebook cell, or a function and then the main part of a .py file, is fully typed and has run once:
+1. Go through it line by line. Highlight the line being explained (move the cursor there and use VS Code's line highlight, or another clear highlight).
+2. For every imported module say what it is for. For every function or class say what it does, what it takes, what it gives back and why we need it. For every other line say what it does, using the real values from the run. One or two short sentences per line. For a .py file, start with one sentence on what the whole file does.
+3. Before recording, use Python's built-in ast module to check that every import, function, class and statement has an explanation. Stop and tell me if one is missing.
+4. Each step lasts as long as its spoken sentence.
+5. Show me a 30-second sample with one function first.
 ```
 
 **Point 3: quick function demo**
 
 ```text
-Add quick function demos. Allow lesson entries like {"before_line": 8, "try": ["max(3, 9, 5)"], "say": "..."}. When typing reaches that line:
-1. Notebook: add a temporary cell below, type the calls, run them so the real output shows, play the narration, delete the cell. .py file: open the terminal, start python, type the calls, show the results, close it.
-2. Return the cursor to exactly the cell and line where typing stopped and continue.
-3. About 5 to 10 seconds per demo; results always from really running the code; only simple calls that do not change the lesson's variables.
-4. Also a card mode: a small box drawn next to the code showing call -> result for 3 to 4 seconds.
-5. Demo length and mode are settings. Show me a 30-second sample first.
+Add quick function demos. In the lesson script I can mark a line and the calls to show, for example: before line 8, show max(3, 9, 5). When typing reaches that line:
+1. Pause the main code.
+2. In a notebook, add a temporary cell below, type the call, run it so the real result shows, say one sentence, then delete the temporary cell. In a .py file, run the call in the Python terminal, then clear it.
+3. Go back to exactly the line where typing stopped and continue.
+4. Keep each demo to about 5 to 10 seconds. Results must come from really running the code. Only simple calls that do not change the lesson's variables.
+5. Optional: a small card next to the code showing the call and its result for 3 to 4 seconds.
+6. Show me a 30-second sample first.
 ```
 
-**Point 4: gentler zoom**
+**Point 4: a bit less zoom**
 
 ```text
-Make the zoom gentler: maximum 1.2x (setting max_zoom), no zoom while typing, zoom only for explanations and outputs, eased over 0.6 to 0.8 s, at least 6 s between zoom changes, move only when the active line leaves the middle of the screen, keep a few lines of context, editor.fontSize about 19 in the recording profile. Check that no frame exceeds max_zoom. Show me a 30-second sample first.
+Reduce the zoom a bit. Find the zoom value the project uses now and tell me what it is. Make it one setting. Make three 20-second samples of the same part: today's zoom, a bit less, and less again, so I can choose. Keep the zoom movement smooth and do not reset it at cell changes. If text is hard to read with less zoom, make the editor font slightly bigger instead.
 ```
 
 **Point 5: code first**
 
 ```text
-Start coding quickly: opening at most about 10 to 15 s (setting intro_max_seconds) with the title, one sentence on what we will build, the lesson's one or two key terms, and my MuseTalk face if used. First code within about 20 s. Split today's long intro explanations and attach each part to the line or cell where that idea is first used. A blackboard or diagram only when it really helps, at most about 10 to 15 s (setting board_max_seconds), preferably a small panel beside the code. Optional recap at most 10 s. Check every lesson's time to first code and blackboard lengths and report any that break the rules. Show me the first minute of one lesson first.
+Start the code sooner. Keep the opening to about 10 to 15 seconds: the title, one sentence on what we will build, and my face clip. Show the first code within about 20 seconds. Move the long explanations from the start to the line or cell where each idea is first used. Use the blackboard only when it is needed, for at most about 15 seconds, then return to the code. Do not delete content: split it and move it. Make the two time limits settings. List any lesson that breaks them. Show me the first minute of one lesson first.
 ```
 
-## Order of work and how to check
+## Order of work
 
-Do point 1 first, because points 2, 3 and 4 build on its recording and virtual camera; judge one 30-second sample after every step.
+Do point 1 first, because the zoom in point 4 and the highlight in point 2 depend on a smooth, continuous picture. Then 4, 5, 2 and 3.
 
 | Step | Point | What to look for in the sample |
 | --- | --- | --- |
-| 1 | Smooth recording | No new-page feeling between cells; scrolls glide; typing has natural pauses; code text is sharp |
-| 2 | Gentler zoom | Zoom is slight (at most 1.2x), slow, rare, and never during typing |
-| 3 | Code first | First code within about 20 seconds; any blackboard is short and comes when needed |
-| 4 | Line-by-line walkthrough | Every line is highlighted in turn; each function says what it takes, returns and why |
-| 5 | Quick function demo | The demo shows real results, lasts 5 to 10 seconds, and typing resumes on the right line |
+| 1 | Natural move between cells | No new-page feeling; the page glides; the zoom does not reset |
+| 2 | A bit less zoom | Gentler than today, text still readable, no sudden change |
+| 3 | Code first | First code within about 20 seconds; any blackboard part is short |
+| 4 | Line-by-line walkthrough | Every line is highlighted and explained in turn |
+| 5 | Quick function demo | Real result, 5 to 10 seconds, typing continues on the right line |
 
-**Automatic jump check.** The jump finder in this repo (folder `course-video-maker`) lists every moment where the picture changes in one step, and ignores smooth scrolls and eased zooms:
-
-```bash
-python -m lessonvideo.jumps sample.mp4 --sheet frames
-```
-
-It was tested only on synthetic videos, so its thresholds may need tuning on a real lesson. "No sudden jumps found" on a sample means point 1 and point 4 are working.
-
-**Keep the course repo clean.** All changes happen in the pipeline on the owner's desktop; nothing is written to `learn-python-course`.
+All changes happen in the video project on your desktop. Nothing is written to the course repo `learn-python-course`.
